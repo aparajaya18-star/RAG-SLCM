@@ -1,69 +1,39 @@
-
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap");
 :root {
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-
-    color: #302b3d;
-    background: #f8f7fb;
-
-    font-synthesis: none;
-    text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-
-    --bg: #f8f7fb;
-    --surface: #ffffff;
-    --surface-secondary: #f3f0f8;
-
-    --text: #302b3d;
-    --text-secondary: #777184;
-    --text-muted: #a19bad;
-
-    --border: #e9e5ef;
-    --border-strong: #ddd6e9;
-
-    --accent: #8065c7;
-    --accent-hover: #6d53b3;
-    --accent-light: #f0ebfa;
-
-    --success: #399b76;
-    --danger: #d65c70;
-
-    --sidebar-width: 260px;
-    --upload-panel-width: 280px;
+    --outer: #eadfd0;
+    --surface: #fbf7f0;
+    --sidebar: #f5eee2;
+    --card: #ffffff;
+    --ink: #2d2745;
+    --muted: #7b7492;
+    --line: #eadfd0;
+    --lav: #8b7bd0;
+    --lav-dark: #5f4fb0;
+    --lav-soft: #e8e3f8;
+    --coral: #f2736a;
+    --coral-soft: #fde1dd;
+    --mint: #6fc4a2;
+    --mint-soft: #dcf2e7;
+    --sun: #f6c85f;
+    --sun-soft: #fdf0c9;
+    --sky: #7ab4e3;
+    --sky-soft: #dcecf9;
+    --bad-ink: #c0392f;
+    --good-ink: #2c7a58;
+    --grad: linear-gradient(100deg, #8b7bd0 0%, #ef86a8 55%, #f6b861 100%);
+    --radius: 18px;
+    --shadow: 0 8px 24px rgba(80, 60, 120, 0.09);
+    --display: "Fredoka", "Nunito", system-ui, sans-serif;
+    --body: "Nunito", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
-
-* {
-    box-sizing: border-box;
-}
-
-html,
-body,
-#root {
-    width: 100%;
-    min-width: 320px;
-    min-height: 100%;
-    margin: 0;
-}
-
-body {
-    min-height: 100vh;
-}
-
-button,
-input,
-textarea {
-    font: inherit;
-}
-
-button {
-    cursor: pointer;
-}
-
-button:disabled {
-    cursor: not-allowed;
-}
-
-::selection {
-    background: #e4dcf6;
-    color: #49366f;
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { padding: 16px; background: var(--outer); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.55; }
+h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 600; letter-spacing: -0.005em; }
+p { margin: 0; }
+a { color: inherit; }
+button, textarea, input, select { font: inherit; color: inherit; }
+@media (max-width: 900px) {
+    body { padding: 0; }
 }

@@ -68,3 +68,40 @@ def retrieve_chunks(
         })
 
     return retrieved
+
+def sample_chunks(selected_document_ids: list[str], limit: int = 20):
+    """Evenly spaced chunks across the selected documents."""
+
+    if not selected_document_ids:
+        return []
+
+    records = collection.get(
+        where={"document_id": {"$in": selected_document_ids}},
+        include=["documents", "metadatas"]
+    )
+
+    items = sorted(
+        zip(records["documents"], records["metadatas"]),
+        key=lambda item: (item[1]["document_id"], item[1]["page"], item[1]["chunk"])
+    )
+
+    if len(items) > limit:
+        step = len(items) / limit
+        items = [items[int(i * step)] for i in range(limit)]
+
+    return [
+        {"text": text, "metadata": metadata, "distance": None}
+        for text, metadata in items
+    ]
+
+def gather_chunks(topic: str | None, selected_document_ids: list[str], limit: int = 20):
+    """Topic search when a topic is given, otherwise broad coverage."""
+
+    if topic and topic.strip():
+        return retrieve_chunks(
+            topic.strip(),
+            top_k=limit,
+            selected_document_ids=selected_document_ids
+        )
+
+    return sample_chunks(selected_document_ids, limit)

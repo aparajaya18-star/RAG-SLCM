@@ -1,48 +1,62 @@
-
 import axios from "axios";
 
+export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+
 const api = axios.create({
-    baseURL: "http://localhost:8000",
+    baseURL: API_URL,
 });
 
-export async function uploadDocument(file) {
+const unwrap = (request) => request.then((response) => response.data);
+
+export function errorMessage(error, fallback) {
+    const detail = error.response?.data?.detail;
+    return typeof detail === "string" ? detail : fallback;
+}
+
+export function uploadDocument(file, documentType = "material") {
     const formData = new FormData();
     formData.append("file", file);
-
-    const response = await api.post(
-        "/documents/upload",
-        formData
-    );
-
-    return response.data;
+    formData.append("document_type", documentType);
+    return unwrap(api.post("/documents/upload", formData));
 }
 
-export async function getDocuments() {
-    const response = await api.get("/documents");
-    return response.data.documents;
-}
+export const getDocuments = () =>
+    unwrap(api.get("/documents")).then((data) => data.documents);
+export const deleteDocument = (id) => unwrap(api.delete(`/documents/${id}`));
+export const moveDocument = (id, subjectId) =>
+    unwrap(api.patch(`/documents/${id}`, { subject_id: subjectId }));
 
-export async function getDocument(documentId) {
-    const response = await api.get(
-        `/documents/${documentId}`
-    );
+export const getSubjects = () =>
+    unwrap(api.get("/subjects")).then((data) => data.subjects);
+export const createSubject = (body) => unwrap(api.post("/subjects", body));
+export const getSubject = (id) => unwrap(api.get(`/subjects/${id}`));
+export const updateSubject = (id, body) => unwrap(api.patch(`/subjects/${id}`, body));
+export const deleteSubject = (id) => unwrap(api.delete(`/subjects/${id}`));
 
-    return response.data;
-}
+export const getSessions = (subjectId) =>
+    unwrap(api.get("/sessions", { params: subjectId ? { subject_id: subjectId } : {} }))
+        .then((data) => data.sessions);
+export const createSession = (body = {}) => unwrap(api.post("/sessions", body));
+export const getSession = (id) => unwrap(api.get(`/sessions/${id}`));
+export const updateSession = (id, body) => unwrap(api.patch(`/sessions/${id}`, body));
+export const deleteSession = (id) => unwrap(api.delete(`/sessions/${id}`));
+export const askInSession = (id, question, documentIds) =>
+    unwrap(api.post(`/sessions/${id}/ask`, { question, document_ids: documentIds }));
 
-export async function deleteDocument(documentId) {
-    const response = await api.delete(
-        `/documents/${documentId}`
-    );
-
-    return response.data;
-}
-
-export async function askQuestion(question, documentIds = null) {
-    const response = await api.post("/chat/ask", {
-        question,
-        document_ids: documentIds,
-    });
-
-    return response.data;
-}
+export const createMcqs = (body) => unwrap(api.post("/practice/mcq", body));
+export const createPaper = (body) => unwrap(api.post("/practice/paper", body));
+export const getAssessments = (params = {}) =>
+    unwrap(api.get("/practice", { params })).then((data) => data.assessments);
+export const getAssessment = (id) => unwrap(api.get(`/practice/${id}`));
+export const moveAssessment = (id, subjectId) =>
+    unwrap(api.patch(`/practice/${id}`, { subject_id: subjectId }));
+export const deleteAssessment = (id) => unwrap(api.delete(`/practice/${id}`));
+export const documentFileUrl = (id, page) =>
+    `${API_URL}/documents/${id}/file${page ? `#page=${page}` : ""}`;
+export const setDocumentType = (id, documentType) =>
+    unwrap(api.patch(`/documents/${id}`, { document_type: documentType }));
+export const readBlueprint = (documentIds) =>
+    unwrap(api.post("/practice/blueprint", { document_ids: documentIds }));
+export const submitAttempt = (id, body) => unwrap(api.post(`/practice/${id}/attempts`, body));
+export const getAttempts = (id) =>
+    unwrap(api.get(`/practice/${id}/attempts`)).then((data) => data.attempts);
