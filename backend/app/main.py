@@ -1,5 +1,5 @@
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Depends
@@ -14,15 +14,17 @@ from app.models import Document, Subject
 from app.serializers import document_to_dict
 from app.context import resolve_document_ids
 from app.routers import subjects, sessions, practice
-from app.ingestion.pdf_loader import load_pdf
-from app.ingestion.chunker import split_pages
-from app.embeddings.embedder import embed_texts
+# Import chroma_store before pdf_loader (pymupdf) so grpc/chromadb binds to
+# the environment's newer libstdc++.so.6 before pymupdf loads the system copy.
 from app.storage.chroma_store import (
     store_chunks,
     list_documents,
     delete_document
 )
-from app.generation.answer_generator import answer_question
+from app.ingestion.pdf_loader import PDFProcessingError, load_pdf
+from app.ingestion.chunker import split_pages
+from app.embeddings.embedder import embed_texts
+from app.generation.answer_generator import answer_question, study, Mode, Level
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -50,7 +52,11 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]
@@ -64,7 +70,26 @@ UPLOAD_DIR = Path(__file__).resolve().parents[1] / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
 DOCUMENT_TYPES = {"material", "pyq"}
 
+stages = {}
+
+
+@app.get("/processing/{job}")
+def processing(job: UUID):
+    return {"stage": stages.get(job)}
+
+
+@app.get("/documents/{document_id}/pdf")
+def original(document_id: UUID):
+    for path in UPLOAD_DIR.glob(f"{document_id}_*"):
+        if path.suffix.lower() == ".pdf" and path.is_file() and not path.is_symlink():
+            return FileResponse(path, media_type="application/pdf")
+    raise HTTPException(404, "Original PDF unavailable.")
+
+
 class QuestionRequest(BaseModel):
+    mode: Mode | None = None
+    level: Level = "Intermediate"
+    history: list[str] = []
     question: str
     subject_id: str | None = None
     document_ids: list[str] | None = None
@@ -85,9 +110,12 @@ def health():
 def upload_document(
     file: UploadFile = File(...),
     document_type: str = Form("material"),
+    job: UUID | None = None,
     db: Session = Depends(get_db)
 ):
-    if not file.filename or Path(file.filename).suffix.lower() != ".pdf":
+    raw_filename = (file.filename or "").replace("\\", "/")
+    safe_filename = Path(raw_filename).name
+    if not safe_filename or Path(safe_filename).suffix.lower() != ".pdf":
         raise HTTPException(
             status_code=400,
             detail="Only PDF files are supported."
@@ -97,8 +125,8 @@ def upload_document(
         raise HTTPException(status_code=400, detail="Invalid document type.")
 
     document_id = str(uuid4())
-    safe_filename = Path(file.filename).name
     file_path = UPLOAD_DIR / f"{document_id}_{safe_filename}"
+    written = False
 
     try:
         file_content = file.file.read()
@@ -110,6 +138,9 @@ def upload_document(
             raise HTTPException(status_code=413, detail="PDF exceeds the 20 MB limit.")
 
         file_path.write_bytes(file_content)
+        written = True
+        if job:
+            stages[job] = "Extracting pages"
         pages = load_pdf(str(file_path))
 
         if not pages:
@@ -119,7 +150,15 @@ def upload_document(
             )
 
         chunks = split_pages(pages)
+        if not chunks:
+            raise HTTPException(
+                status_code=422,
+                detail="No extractable text chunks found in the PDF."
+            )
+
         texts = [chunk["text"] for chunk in chunks]
+        if job:
+            stages[job] = "Indexing passages"
         embeddings = embed_texts(texts)
 
         stored = store_chunks(
@@ -145,13 +184,24 @@ def upload_document(
             "pages": len(pages),
             "chunks": stored
         }
+    except PDFProcessingError as error:
+        if written:
+            file_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=422, detail=str(error))
     except HTTPException:
+        if written:
+            file_path.unlink(missing_ok=True)
         raise
     except Exception as error:
+        if written:
+            file_path.unlink(missing_ok=True)
         raise HTTPException(
             status_code=500,
             detail=f"Document processing failed: {str(error)}"
         )
+
+    finally:
+        stages.pop(job, None)
 
 @app.get("/documents")
 def get_documents(db: Session = Depends(get_db)):
@@ -283,6 +333,8 @@ def ask_question(request: QuestionRequest, db: Session = Depends(get_db)):
     )
 
     try:
+        if request.mode:
+            return study(question, document_ids, request.mode, request.level, request.history)
         result = answer_question(
             question,
             selected_document_ids=document_ids
@@ -293,3 +345,41 @@ def ask_question(request: QuestionRequest, db: Session = Depends(get_db)):
             status_code=500,
             detail=f"Answer generation failed: {str(error)}"
         )
+
+@app.put("/course-plans/{key}")
+def replace_plan(key: UUID, file: UploadFile = File(...)):
+    if not (file.filename or "").lower().endswith(".pdf"):
+        raise HTTPException(400, "Choose a PDF.")
+    data = file.file.read(20 * 1024 * 1024 + 1)
+    if len(data) > 20 * 1024 * 1024:
+        raise HTTPException(413, "Course plans must be under 20 MB.")
+    directory = UPLOAD_DIR / "plans"
+    directory.mkdir(exist_ok=True)
+    temp = directory / f"{uuid4()}.tmp"
+    try:
+        temp.write_bytes(data)
+        if b"%PDF-" not in data[:1024]:
+            raise HTTPException(422, "Invalid PDF.")
+        pages = load_pdf(str(temp))
+        lines = list(dict.fromkeys(line.strip() for page in pages
+                                   for line in page["text"].splitlines() if line.strip()))
+        temp.replace(directory / f"{key}.pdf")
+        return {"lines": lines}
+    except PDFProcessingError as exc:
+        raise HTTPException(422, str(exc))
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+@app.get("/course-plans/{key}")
+def read_plan(key: UUID):
+    path = UPLOAD_DIR / "plans" / f"{key}.pdf"
+    if not path.is_file():
+        raise HTTPException(404, "Plan unavailable.")
+    return FileResponse(path, media_type="application/pdf", headers={"Cache-Control":"no-store"})
+
+
+@app.delete("/course-plans/{key}")
+def delete_plan(key: UUID):
+    (UPLOAD_DIR / "plans" / f"{key}.pdf").unlink(missing_ok=True)
+    return {"deleted": True}
