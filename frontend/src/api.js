@@ -13,11 +13,33 @@ export function errorMessage(error, fallback) {
     return typeof detail === "string" ? detail : fallback;
 }
 
-export function uploadDocument(file, documentType = "material") {
+export async function uploadDocument(file, documentType = "material", report) {
     const formData = new FormData();
     formData.append("file", file);
     formData.append("document_type", documentType);
-    return unwrap(api.post("/documents/upload", formData));
+
+    const job = crypto.randomUUID();
+    let active = true;
+    const timer = setInterval(async () => {
+        try {
+            const { data } = await api.get(`/processing/${job}`);
+            if (active && data.stage) report?.(data.stage);
+        } catch {
+            // Progress is optional while the upload is running.
+        }
+    }, 350);
+
+    try {
+        return await unwrap(api.post("/documents/upload", formData, {
+            params: { job },
+            onUploadProgress: ({ progress }) => {
+                if (active && progress != null) report?.(`Uploading ${Math.round(progress * 100)}%`);
+            }
+        }));
+    } finally {
+        active = false;
+        clearInterval(timer);
+    }
 }
 
 export const getDocuments = () =>
@@ -60,3 +82,10 @@ export const readBlueprint = (documentIds) =>
 export const submitAttempt = (id, body) => unwrap(api.post(`/practice/${id}/attempts`, body));
 export const getAttempts = (id) =>
     unwrap(api.get(`/practice/${id}/attempts`)).then((data) => data.attempts);
+export const askStudy = (body) => unwrap(api.post("/chat/ask", body));
+export const uploadPlan = (id, file) => {
+    const form = new FormData();
+    form.append("file", file);
+    return unwrap(api.put(`/course-plans/${id}`, form)).then((data) => data.lines);
+};
+export const deletePlan = (id) => unwrap(api.delete(`/course-plans/${id}`));

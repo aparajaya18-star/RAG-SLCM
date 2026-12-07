@@ -1,7 +1,7 @@
+from app.storage.chroma_store import store_chunks, collection
 from app.ingestion.pdf_loader import load_pdf
 from app.ingestion.chunker import split_pages
 from app.embeddings.embedder import embed_texts
-from app.storage.chroma_store import store_chunks, collection
 
 PDF_PATH = "sample.pdf"
 

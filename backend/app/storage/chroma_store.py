@@ -11,6 +11,9 @@ collection = client.get_or_create_collection(
     metadata={"hnsw:space": "cosine"}
 )
 
+CHROMA_BATCH_SIZE = 500
+
+
 def store_chunks(
     chunks: list,
     embeddings: list,
@@ -21,6 +24,9 @@ def store_chunks(
 
     if len(chunks) != len(embeddings):
         raise ValueError("Number of chunks and embeddings must match.")
+
+    if not chunks:
+        return 0
 
     ids = []
     documents = []
@@ -40,12 +46,14 @@ def store_chunks(
             "chunk": chunk_number
         })
 
-    collection.upsert(
-        ids=ids,
-        documents=documents,
-        embeddings=embeddings,
-        metadatas=metadatas
-    )
+    for start in range(0, len(ids), CHROMA_BATCH_SIZE):
+        end = start + CHROMA_BATCH_SIZE
+        collection.upsert(
+            ids=ids[start:end],
+            documents=documents[start:end],
+            embeddings=embeddings[start:end],
+            metadatas=metadatas[start:end]
+        )
 
     return len(ids)
 
