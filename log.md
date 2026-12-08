@@ -22,7 +22,7 @@ All timestamps are in local time (`+05:30`). This log records the changes made t
 | `2026-12-07T03:08:57+05:30` – `2026-12-07T03:09:06+05:30` | Tabbed Reader and Corrected Sidebar Controls | **Interaction fix** | `frontend/src/App.jsx`, `frontend/src/App.css` |
 | `2026-12-07T03:15:44+05:30` – `2026-12-07T03:15:53+05:30` | Subject Click Behavior and Confirmed Deletion | **Interaction fix and destructive action safeguards** | `frontend/src/App.jsx`, `frontend/src/App.css`, `backend/app/main.py`, `frontend/src/api.js` |
 | `2026-12-07T03:18:50+05:30` | Documentation | Non-runtime (Logging) | `log.md` |
-
+| `2026-12-08T19:00:00+05:30` | Study Modes in Chat, Course Plan Checklist and Upload Progress | **Feature addition** | `backend/app/models.py`, `backend/app/routers/subjects.py`, `backend/app/routers/sessions.py`, `backend/app/generation/answer_generator.py`, `backend/tests/test_plan_and_modes.py`, `frontend/src/api.js`, `frontend/src/components/UploadBox.jsx`, `frontend/src/components/CoursePlan.jsx`, `frontend/src/pages/Chat.jsx`, `frontend/src/pages/SubjectDetail.jsx`, `frontend/src/App.css` |
 ---
 
 ## Detailed Chronological Entries
@@ -253,3 +253,27 @@ These entries cover the feature work referenced in the preceding workspace note.
 - **Why & Necessity:**
   - Prevents accidental chat creation and warns before permanent removal. Source deletions run sequentially, so an interrupted request can leave a partial deletion and displays a retry warning.
 - **Verification:** Frontend lint and production build passed. Backend syntax compilation passed. No existing subject was deleted during verification.
+### 14. Study Modes in Chat, Course Plan Checklist and Upload Progress
+- **Timestamp:** `2026-12-08T19:00:00+05:30`
+- **Impact Classification:** **Feature addition**
+- **Files Changed:**
+  - `backend/app/models.py`
+  - `backend/app/routers/subjects.py`
+  - `backend/app/routers/sessions.py`
+  - `backend/app/generation/answer_generator.py`
+  - `backend/tests/test_plan_and_modes.py`
+  - `frontend/src/api.js`
+  - `frontend/src/components/UploadBox.jsx`
+  - `frontend/src/components/CoursePlan.jsx`
+  - `frontend/src/pages/Chat.jsx`
+  - `frontend/src/pages/SubjectDetail.jsx`
+  - `frontend/src/App.css`
+- **What Changed:**
+  - Added a mode and level picker to the chat composer. Selecting a study mode (Tutor, Quiz, Flashcards, Mock exam, Revision sheet, Concept map, Socratic) sends the question through the grounded study generator and saves the result as a normal chat message with its sources.
+  - Added a `plan_items` table and plan endpoints under `/subjects/{id}/plan`. The course plan PDF is stored by the existing `/course-plans/{id}` endpoints, keyed by the subject id, and the checklist and its ticks are now stored in the database instead of the browser. Deleting a subject removes its plan items and PDF.
+  - Added a Course plan section to the subject page with upload, replace, view PDF, remove and a done count.
+  - The upload box now shows the live processing stage.
+  - Removed the unused `askStudy` and `deletePlan` helpers from `api.js`.
+- **Why & Necessity:**
+  - Brings the study modes, course plan and upload progress from the Indubrata branch into the routed UI, with saved chats and subject-based storage, without changing the existing look.
+- **Verification:** Backend tests for plans, study formatting and mode requests passed with the existing study and upload tests (15 total). Frontend production build passed. Browser interaction and live model output were not verified.

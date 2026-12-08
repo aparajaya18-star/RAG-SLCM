@@ -147,3 +147,31 @@ Passages: {json.dumps(passages)}"""
         items.append(dict(front=item.front, back=item.back, relation=item.relation, cite=key))
     return dict(items=items, sources=list(sources.values()),
                 answer="\n\n".join(f"{i['front']} {i['back']} [{i['cite']}]" for i in items))
+
+
+ANSWER_LABELS = {
+    "Quiz": "Answer",
+    "Flashcards": "Answer",
+    "Mock exam": "Model answer",
+    "Socratic": "Hint"
+}
+
+def study_markdown(result: dict, mode: str):
+    if result.get("insufficient"):
+        return result["answer"]
+
+    blocks = []
+
+    for number, item in enumerate(result["items"], start=1):
+        cite = f"[{item['cite']}]"
+
+        if mode == "Concept map":
+            relation = item["relation"] or "relates to"
+            blocks.append(f"- **{item['front']}** → {relation} → **{item['back']}** {cite}")
+        elif mode in ANSWER_LABELS:
+            label = ANSWER_LABELS[mode]
+            blocks.append(f"**{number}. {item['front']}**\n\n{label}: {item['back']} {cite}")
+        else:
+            blocks.append(f"### {item['front']}\n\n{item['back']} {cite}")
+
+    return "\n\n".join(blocks)

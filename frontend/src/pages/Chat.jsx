@@ -16,6 +16,9 @@ import { useApp } from "../AppContext";
 import Sources from "../components/Sources";
 import UploadBox from "../components/UploadBox";
 
+const MODES = ["Tutor", "Quiz", "Flashcards", "Mock exam", "Revision sheet", "Concept map", "Socratic"];
+const LEVELS = ["Beginner", "Intermediate", "Advanced"];
+
 function Chat() {
     const { sessionId } = useParams();
     const location = useLocation();
@@ -24,6 +27,8 @@ function Chat() {
 
     const [messages, setMessages] = useState([]);
     const [question, setQuestion] = useState("");
+    const [mode, setMode] = useState("");
+    const [level, setLevel] = useState("Intermediate");
     const [selectedIds, setSelectedIds] = useState(location.state?.documentIds ?? null);
     const [asking, setAsking] = useState(false);
     const [error, setError] = useState("");
@@ -120,7 +125,7 @@ function Chat() {
                 createdId = id;
             }
 
-            const result = await askInSession(id, text, activeIds);
+            const result = await askInSession(id, text, activeIds, mode || undefined, mode ? level : undefined);
 
             setMessages((previous) => [
                 ...previous,
@@ -204,6 +209,21 @@ function Chat() {
 
                 <form className="composer" onSubmit={handleSend}>
                     {error && <p className="field-error">{error}</p>}
+                    <div className="composer-options">
+                        <select className="select" value={mode} onChange={(event) => setMode(event.target.value)} disabled={asking}>
+                            <option value="">Answer my question</option>
+                            {MODES.map((name) => (
+                                <option key={name} value={name}>{name}</option>
+                            ))}
+                        </select>
+                        {mode && (
+                            <select className="select" value={level} onChange={(event) => setLevel(event.target.value)} disabled={asking}>
+                                {LEVELS.map((name) => (
+                                    <option key={name} value={name}>{name}</option>
+                                ))}
+                            </select>
+                        )}
+                    </div>
                     <div className="composer-row">
                         <textarea
                             value={question}

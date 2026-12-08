@@ -7,6 +7,7 @@ function UploadBox({ compact = false, allowPyq = false, onUploaded }) {
     const { refreshDocuments } = useApp();
     const inputRef = useRef(null);
     const [uploading, setUploading] = useState(false);
+    const [stage, setStage] = useState("");
     const [dragging, setDragging] = useState(false);
     const [isPyq, setIsPyq] = useState(false);
     const [error, setError] = useState("");
@@ -18,13 +19,14 @@ function UploadBox({ compact = false, allowPyq = false, onUploaded }) {
         setError("");
 
         try {
-            const result = await uploadDocument(file, isPyq ? "pyq" : "material");
+            const result = await uploadDocument(file, isPyq ? "pyq" : "material", setStage);
             await refreshDocuments();
             onUploaded?.(result);
         } catch (err) {
             setError(errorMessage(err, "Upload failed."));
         } finally {
             setUploading(false);
+            setStage("");
             if (inputRef.current) inputRef.current.value = "";
         }
     }
@@ -60,7 +62,7 @@ function UploadBox({ compact = false, allowPyq = false, onUploaded }) {
                 />
                 <strong>
                     {uploading
-                        ? "Processing PDF..."
+                        ? stage || "Processing PDF..."
                         : compact
                           ? "+ Add PDF"
                           : "Drop a PDF here or click to browse"}

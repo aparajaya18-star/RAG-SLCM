@@ -62,8 +62,8 @@ export const createSession = (body = {}) => unwrap(api.post("/sessions", body));
 export const getSession = (id) => unwrap(api.get(`/sessions/${id}`));
 export const updateSession = (id, body) => unwrap(api.patch(`/sessions/${id}`, body));
 export const deleteSession = (id) => unwrap(api.delete(`/sessions/${id}`));
-export const askInSession = (id, question, documentIds) =>
-    unwrap(api.post(`/sessions/${id}/ask`, { question, document_ids: documentIds }));
+export const askInSession = (id, question, documentIds, mode, level) =>
+    unwrap(api.post(`/sessions/${id}/ask`, { question, document_ids: documentIds, mode, level }));
 
 export const createMcqs = (body) => unwrap(api.post("/practice/mcq", body));
 export const createPaper = (body) => unwrap(api.post("/practice/paper", body));
@@ -82,10 +82,14 @@ export const readBlueprint = (documentIds) =>
 export const submitAttempt = (id, body) => unwrap(api.post(`/practice/${id}/attempts`, body));
 export const getAttempts = (id) =>
     unwrap(api.get(`/practice/${id}/attempts`)).then((data) => data.attempts);
-export const askStudy = (body) => unwrap(api.post("/chat/ask", body));
 export const uploadPlan = (id, file) => {
     const form = new FormData();
     form.append("file", file);
     return unwrap(api.put(`/course-plans/${id}`, form)).then((data) => data.lines);
 };
-export const deletePlan = (id) => unwrap(api.delete(`/course-plans/${id}`));
+export const getPlan = (subjectId) => unwrap(api.get(`/subjects/${subjectId}/plan`));
+export const savePlan = (subjectId, lines) => unwrap(api.put(`/subjects/${subjectId}/plan`, { lines }));
+export const togglePlanItem = (subjectId, itemId, done) =>
+    unwrap(api.patch(`/subjects/${subjectId}/plan/${itemId}`, { done }));
+export const deleteSubjectPlan = (subjectId) => unwrap(api.delete(`/subjects/${subjectId}/plan`));
+export const planPdfUrl = (subjectId) => `${API_URL}/course-plans/${subjectId}`;

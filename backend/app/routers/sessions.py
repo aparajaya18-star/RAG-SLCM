@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models import StudySession, ChatMessage, Document, Subject, Assessment
 from app.context import resolve_document_ids
-from app.generation.answer_generator import answer_question
+from app.generation.answer_generator import Level, Mode, answer_question, study, study_markdown
 from app.serializers import session_to_dict, message_to_dict
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
@@ -24,6 +24,8 @@ class SessionUpdate(BaseModel):
 class SessionQuestion(BaseModel):
     question: str
     document_ids: list[str] | None = None
+    mode: Mode | None = None
+    level: Level = "Intermediate"
 
 def get_session_or_404(db: Session, session_id: str) -> StudySession:
     session = db.get(StudySession, session_id)
@@ -143,11 +145,24 @@ def ask_in_session(session_id: str, body: SessionQuestion, db: Session = Depends
     history = [{"role": m.role, "content": m.content} for m in reversed(list(previous))]
 
     try:
-        result = answer_question(
-            question,
-            selected_document_ids=document_ids,
-            history=history
-        )
+        if body.mode:
+            studied = study(
+                question,
+                document_ids,
+                body.mode,
+                body.level,
+                [message["content"][:600] for message in history[-4:]]
+            )
+            result = {
+                "answer": study_markdown(studied, body.mode),
+                "sources": studied["sources"]
+            }
+        else:
+            result = answer_question(
+                question,
+                selected_document_ids=document_ids,
+                history=history
+            )
     except Exception as error:
         raise HTTPException(
             status_code=500,

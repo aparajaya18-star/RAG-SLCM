@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { errorMessage, getAssessments, getSessions, moveDocument } from "../api";
 import { useApp } from "../AppContext";
+import CoursePlan from "../components/CoursePlan";
 import UploadBox from "../components/UploadBox";
 import { formatDate } from "../utils";
 
@@ -100,6 +101,8 @@ function SubjectDetail() {
                 )}
             </section>
 
+            <CoursePlan subjectId={subjectId} />
+            
             <section className="stack">
                 <h2 className="section-title">Chats ({sessions.length})</h2>
                 {sessions.length === 0 ? (

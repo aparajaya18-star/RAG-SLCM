@@ -72,3 +72,13 @@ class Attempt(Base):
     total: Mapped[float]
     data: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(default=now)
+
+
+class PlanItem(Base):
+    __tablename__ = "plan_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    subject_id: Mapped[str] = mapped_column(ForeignKey("subjects.id"), index=True)
+    text: Mapped[str]
+    done: Mapped[bool] = mapped_column(default=False)
+    position: Mapped[int]
