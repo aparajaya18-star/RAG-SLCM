@@ -1,4 +1,3 @@
-from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -6,6 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, delete
 from sqlalchemy.orm import Session
 
+from app import config
 from app.db import get_db
 from app.models import Assessment, Attempt, Document, StudySession, Subject
 from app.context import resolve_document_ids
@@ -22,7 +22,7 @@ from app.serializers import assessment_to_dict, attempt_to_dict
 
 router = APIRouter(prefix="/practice", tags=["practice"])
 
-UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads"
+UPLOAD_DIR = config.DATA_DIR / "uploads"
 
 Difficulty = Literal["easy", "medium", "hard"]
 

@@ -9,6 +9,8 @@ from pydantic import BaseModel
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
+from app import config
+from app.security import require_key
 from app.db import Base, SessionLocal, engine, get_db, migrate
 from app.models import Document, Subject
 from app.serializers import document_to_dict
@@ -50,6 +52,7 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+app.middleware("http")(require_key)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -66,7 +69,7 @@ app.include_router(subjects.router)
 app.include_router(sessions.router)
 app.include_router(practice.router)
 
-UPLOAD_DIR = Path(__file__).resolve().parents[1] / "uploads"
+UPLOAD_DIR = config.DATA_DIR / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
 DOCUMENT_TYPES = {"material", "pyq"}
 

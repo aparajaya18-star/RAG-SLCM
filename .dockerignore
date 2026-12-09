@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/__pycache__
+.git
+.env
+backend/.venv
+backend/chroma_db
+backend/uploads
+backend/slcm.db
+backend/tests

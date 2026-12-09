@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { useApp } from "./AppContext";
+import Login from "./components/Login";
 import Sidebar from "./components/Sidebar";
 import Home from "./pages/Home";
 import Chat from "./pages/Chat";
@@ -14,7 +15,9 @@ import Assessment from "./pages/Assessment";
 import "./App.css";
 
 function App() {
-    const { error, setError } = useApp();
+    const { error, setError, locked, reload } = useApp();
+
+    if (locked) return <Login onSubmit={reload} />;
 
     return (
         <div className="app">
