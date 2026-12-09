@@ -10,6 +10,7 @@ from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
 from app import config
+from app.access import current_user, owned
 from app.security import require_key
 from app.db import Base, SessionLocal, engine, get_db, migrate
 from app.models import Document, Subject
@@ -31,7 +32,7 @@ from app.generation.answer_generator import answer_question, study, Mode, Level
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(engine)
-    migrate(engine)
+    migrate(engine, config.DEFAULT_OWNER)
     with SessionLocal() as db:
         known = set(db.scalars(select(Document.id)))
         for item in list_documents():
@@ -40,7 +41,8 @@ async def lifespan(app: FastAPI):
                     id=item["document_id"],
                     filename=item["filename"],
                     pages=item["pages"],
-                    chunks=item["chunks"]
+                    chunks=item["chunks"],
+                    owner=config.DEFAULT_OWNER
                 ))
         db.commit()
     yield
@@ -82,7 +84,13 @@ def processing(job: UUID):
 
 
 @app.get("/documents/{document_id}/pdf")
-def original(document_id: UUID):
+def original(
+    document_id: UUID,
+    db: Session = Depends(get_db),
+    user: str = Depends(current_user)
+):
+    if owned(db, Document, str(document_id), user) is None:
+        raise HTTPException(404, "Original PDF unavailable.")
     for path in UPLOAD_DIR.glob(f"{document_id}_*"):
         if path.suffix.lower() == ".pdf" and path.is_file() and not path.is_symlink():
             return FileResponse(path, media_type="application/pdf")
@@ -105,6 +113,10 @@ class DocumentUpdate(BaseModel):
 def root():
     return {"message": "Welcome to RAG-SLCM API"}
 
+@app.get("/me")
+def me(user: str = Depends(current_user)):
+    return {"user": user}
+
 @app.get("/health")
 def health():
     return {"status": "healthy"}
@@ -114,7 +126,8 @@ def upload_document(
     file: UploadFile = File(...),
     document_type: str = Form("material"),
     job: UUID | None = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: str = Depends(current_user)
 ):
     raw_filename = (file.filename or "").replace("\\", "/")
     safe_filename = Path(raw_filename).name
@@ -172,6 +185,7 @@ def upload_document(
         )
 
         db.add(Document(
+            owner=user,
             id=document_id,
             filename=safe_filename,
             pages=len(pages),
@@ -207,16 +221,16 @@ def upload_document(
         stages.pop(job, None)
 
 @app.get("/documents")
-def get_documents(db: Session = Depends(get_db)):
+def get_documents(db: Session = Depends(get_db), user: str = Depends(current_user)):
     """List all uploaded documents."""
-    rows = db.scalars(select(Document).order_by(func.lower(Document.filename)))
+    rows = db.scalars(select(Document).where(Document.owner == user).order_by(func.lower(Document.filename)))
     return {"documents": [document_to_dict(row) for row in rows]}
 
 @app.get("/documents/{document_id}")
-def get_document_details(document_id: str, db: Session = Depends(get_db)):
+def get_document_details(document_id: str, db: Session = Depends(get_db), user: str = Depends(current_user)):
     """Get details of one uploaded document."""
 
-    document = db.get(Document, document_id)
+    document = owned(db, Document, document_id, user)
 
     if document is None:
         raise HTTPException(
@@ -230,11 +244,12 @@ def get_document_details(document_id: str, db: Session = Depends(get_db)):
 def update_document(
     document_id: str,
     body: DocumentUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: str = Depends(current_user)
 ):
     """Move a document between subjects or change its type."""
 
-    document = db.get(Document, document_id)
+    document = owned(db, Document, document_id, user)
 
     if document is None:
         raise HTTPException(status_code=404, detail="Document not found.")
@@ -243,7 +258,7 @@ def update_document(
 
     if "subject_id" in changes:
         subject_id = changes["subject_id"]
-        if subject_id is not None and db.get(Subject, subject_id) is None:
+        if subject_id is not None and owned(db, Subject, subject_id, user) is None:
             raise HTTPException(status_code=404, detail="Subject not found.")
         document.subject_id = subject_id
 
@@ -257,10 +272,10 @@ def update_document(
     return document_to_dict(document)
 
 @app.delete("/documents/{document_id}")
-def remove_document(document_id: str, db: Session = Depends(get_db)):
+def remove_document(document_id: str, db: Session = Depends(get_db), user: str = Depends(current_user)):
     """Delete a document and its stored chunks."""
 
-    document = db.get(Document, document_id)
+    document = owned(db, Document, document_id, user)
 
     if document is None:
         raise HTTPException(
@@ -287,10 +302,10 @@ def remove_document(document_id: str, db: Session = Depends(get_db)):
     }
 
 @app.get("/documents/{document_id}/file")
-def get_document_file(document_id: str, db: Session = Depends(get_db)):
+def get_document_file(document_id: str, db: Session = Depends(get_db), user: str = Depends(current_user)):
     """Serve the original PDF for in-app reading."""
 
-    document = db.get(Document, document_id)
+    document = owned(db, Document, document_id, user)
 
     if document is None:
         raise HTTPException(
@@ -314,7 +329,7 @@ def get_document_file(document_id: str, db: Session = Depends(get_db)):
     )
 
 @app.post("/chat/ask")
-def ask_question(request: QuestionRequest, db: Session = Depends(get_db)):
+def ask_question(request: QuestionRequest, db: Session = Depends(get_db), user: str = Depends(current_user)):
     question = request.question.strip()
 
     if not question:
@@ -323,7 +338,7 @@ def ask_question(request: QuestionRequest, db: Session = Depends(get_db)):
             detail="Question cannot be empty."
         )
 
-    if request.subject_id is not None and db.get(Subject, request.subject_id) is None:
+    if request.subject_id is not None and owned(db, Subject, request.subject_id, user) is None:
         raise HTTPException(
             status_code=404,
             detail="Subject not found."
@@ -332,7 +347,8 @@ def ask_question(request: QuestionRequest, db: Session = Depends(get_db)):
     document_ids = resolve_document_ids(
         db,
         subject_id=request.subject_id,
-        document_ids=request.document_ids
+        document_ids=request.document_ids,
+        owner=user
     )
 
     try:
@@ -350,7 +366,14 @@ def ask_question(request: QuestionRequest, db: Session = Depends(get_db)):
         )
 
 @app.put("/course-plans/{key}")
-def replace_plan(key: UUID, file: UploadFile = File(...)):
+def replace_plan(
+    key: UUID,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    user: str = Depends(current_user)
+):
+    if owned(db, Subject, str(key), user) is None:
+        raise HTTPException(404, "Subject not found.")
     if not (file.filename or "").lower().endswith(".pdf"):
         raise HTTPException(400, "Choose a PDF.")
     data = file.file.read(20 * 1024 * 1024 + 1)
@@ -375,7 +398,9 @@ def replace_plan(key: UUID, file: UploadFile = File(...)):
 
 
 @app.get("/course-plans/{key}")
-def read_plan(key: UUID):
+def read_plan(key: UUID, db: Session = Depends(get_db), user: str = Depends(current_user)):
+    if owned(db, Subject, str(key), user) is None:
+        raise HTTPException(404, "Subject not found.")
     path = UPLOAD_DIR / "plans" / f"{key}.pdf"
     if not path.is_file():
         raise HTTPException(404, "Plan unavailable.")
@@ -383,6 +408,8 @@ def read_plan(key: UUID):
 
 
 @app.delete("/course-plans/{key}")
-def delete_plan(key: UUID):
+def delete_plan(key: UUID, db: Session = Depends(get_db), user: str = Depends(current_user)):
+    if owned(db, Subject, str(key), user) is None:
+        raise HTTPException(404, "Subject not found.")
     (UPLOAD_DIR / "plans" / f"{key}.pdf").unlink(missing_ok=True)
     return {"deleted": True}

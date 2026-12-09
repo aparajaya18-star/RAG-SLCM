@@ -70,6 +70,13 @@ export async function uploadDocument(file, documentType = "material", report) {
     }
 }
 
+export const getMe = () => unwrap(api.get("/me"));
+
+export function signOut() {
+    setAccessKey("");
+    window.location.reload();
+}
+
 export const getDocuments = () =>
     unwrap(api.get("/documents")).then((data) => data.documents);
 export const deleteDocument = (id) => unwrap(api.delete(`/documents/${id}`));

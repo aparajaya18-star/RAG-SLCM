@@ -7,9 +7,11 @@ def resolve_document_ids(
     db: Session,
     subject_id: str | None = None,
     document_ids: list[str] | None = None,
-    exclude_pyq: bool = False
+    exclude_pyq: bool = False,
+    *,
+    owner: str
 ) -> list[str]:
-    query = select(Document.id)
+    query = select(Document.id).where(Document.owner == owner)
 
     if subject_id is not None:
         query = query.where(Document.subject_id == subject_id)

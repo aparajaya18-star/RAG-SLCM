@@ -31,8 +31,13 @@ class StudyTests(unittest.TestCase):
         from tempfile import TemporaryDirectory
         from uuid import uuid4
         import pymupdf
+        from app.db import get_db
+        from app.models import Document
         api = TestClient(main.app)
         doc_id = str(uuid4())
+        db = next(main.app.dependency_overrides[get_db]())
+        db.add(Document(id=doc_id, filename="notes.pdf", pages=1, chunks=1, owner="local"))
+        db.commit()
         with TemporaryDirectory() as root, patch.object(main, "UPLOAD_DIR", Path(root)):
             with pymupdf.open() as pdf:
                 pdf.new_page()

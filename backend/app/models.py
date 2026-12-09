@@ -16,6 +16,7 @@ class Subject(Base):
     __tablename__ = "subjects"
 
     id: Mapped[str] = mapped_column(primary_key=True, default=new_id)
+    owner: Mapped[str]
     name: Mapped[str]
     code: Mapped[str | None]
     description: Mapped[str | None]
@@ -25,6 +26,7 @@ class StudySession(Base):
     __tablename__ = "study_sessions"
 
     id: Mapped[str] = mapped_column(primary_key=True, default=new_id)
+    owner: Mapped[str]
     subject_id: Mapped[str | None] = mapped_column(ForeignKey("subjects.id"), index=True)
     title: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(default=now)
@@ -33,6 +35,7 @@ class Document(Base):
     __tablename__ = "documents"
 
     id: Mapped[str] = mapped_column(primary_key=True)
+    owner: Mapped[str]
     filename: Mapped[str]
     pages: Mapped[int]
     chunks: Mapped[int]
@@ -55,6 +58,7 @@ class Assessment(Base):
     __tablename__ = "assessments"
 
     id: Mapped[str] = mapped_column(primary_key=True, default=new_id)
+    owner: Mapped[str]
     kind: Mapped[str]
     title: Mapped[str]
     subject_id: Mapped[str | None] = mapped_column(ForeignKey("subjects.id"), index=True)

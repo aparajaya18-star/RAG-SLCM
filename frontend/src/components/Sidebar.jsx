@@ -1,6 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
 import { APP_NAME, TAGLINE } from "../brand";
 import Logo from "./Logo";
+import { getAccessKey, signOut } from "../api";
 import { useApp } from "../AppContext";
 
 const links = [
@@ -12,7 +13,7 @@ const links = [
 ];
 
 function Sidebar() {
-    const { sessions } = useApp();
+    const { sessions, user } = useApp();
 
     return (
         <aside className="sidebar">
@@ -53,6 +54,15 @@ function Sidebar() {
                     ))
                 )}
             </div>
+
+            {user && getAccessKey() && (
+                <div className="account">
+                    <span className="muted small">Signed in as {user}</span>
+                    <button className="btn btn-ghost" onClick={signOut}>
+                        Sign out
+                    </button>
+                </div>
+            )}
         </aside>
     );
 }

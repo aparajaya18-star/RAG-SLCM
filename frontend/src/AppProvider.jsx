@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { getDocuments, getSessions, getSubjects } from "./api";
+import { getDocuments, getMe, getSessions, getSubjects } from "./api";
 import { AppContext } from "./AppContext";
 
 function AppProvider({ children }) {
@@ -10,6 +10,7 @@ function AppProvider({ children }) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [locked, setLocked] = useState(false);
+    const [user, setUser] = useState("");
 
     const refreshDocuments = useCallback(
         async () => setDocuments(await getDocuments()),
@@ -28,7 +29,12 @@ function AppProvider({ children }) {
 
         const load = useCallback(async () => {
         try {
-            await Promise.all([refreshDocuments(), refreshSessions(), refreshSubjects()]);
+            await Promise.all([
+                refreshDocuments(),
+                refreshSessions(),
+                refreshSubjects(),
+                getMe().then((me) => setUser(me.user)),
+            ]);
             setLocked(false);
             setError("");
             return true;
@@ -55,6 +61,7 @@ function AppProvider({ children }) {
                 error,
                 setError,
                 locked,
+                user,
                 reload: load,
                 refreshDocuments,
                 refreshSessions,

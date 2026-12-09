@@ -16,7 +16,11 @@ import { useApp } from "../AppContext";
 import Sources from "../components/Sources";
 import UploadBox from "../components/UploadBox";
 
-const MODES = ["Tutor", "Quiz", "Flashcards", "Mock exam", "Revision sheet", "Concept map", "Socratic"];
+const MODES = [
+    ["", "General"],
+    ["Tutor", "Tutor: explains step by step"],
+    ["Socratic", "Socratic: guides with questions"],
+];
 const LEVELS = ["Beginner", "Intermediate", "Advanced"];
 
 function Chat() {
@@ -211,9 +215,8 @@ function Chat() {
                     {error && <p className="field-error">{error}</p>}
                     <div className="composer-options">
                         <select className="select" value={mode} onChange={(event) => setMode(event.target.value)} disabled={asking}>
-                            <option value="">Answer my question</option>
-                            {MODES.map((name) => (
-                                <option key={name} value={name}>{name}</option>
+                            {MODES.map(([value, label]) => (
+                                <option key={value} value={value}>{label}</option>
                             ))}
                         </select>
                         {mode && (
