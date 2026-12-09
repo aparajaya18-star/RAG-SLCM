@@ -1,16 +1,16 @@
-from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select, update, delete, func
 from sqlalchemy.orm import Session
 
+from app import config
 from app.db import get_db
 from app.models import Subject, Document, StudySession, PlanItem
 from app.serializers import subject_to_dict, document_to_dict
 
 router = APIRouter(prefix="/subjects", tags=["subjects"])
 
-PLAN_DIR = Path(__file__).resolve().parents[2] / "uploads" / "plans"
+PLAN_DIR = config.DATA_DIR / "uploads" / "plans"
 MAX_PLAN_ITEMS = 200
 
 class PlanLines(BaseModel):

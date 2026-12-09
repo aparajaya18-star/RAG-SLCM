@@ -23,6 +23,7 @@ All timestamps are in local time (`+05:30`). This log records the changes made t
 | `2026-12-07T03:15:44+05:30` – `2026-12-07T03:15:53+05:30` | Subject Click Behavior and Confirmed Deletion | **Interaction fix and destructive action safeguards** | `frontend/src/App.jsx`, `frontend/src/App.css`, `backend/app/main.py`, `frontend/src/api.js` |
 | `2026-12-07T03:18:50+05:30` | Documentation | Non-runtime (Logging) | `log.md` |
 | `2026-12-08T19:00:00+05:30` | Study Modes in Chat, Course Plan Checklist and Upload Progress | **Feature addition** | `backend/app/models.py`, `backend/app/routers/subjects.py`, `backend/app/routers/sessions.py`, `backend/app/generation/answer_generator.py`, `backend/tests/test_plan_and_modes.py`, `frontend/src/api.js`, `frontend/src/components/UploadBox.jsx`, `frontend/src/components/CoursePlan.jsx`, `frontend/src/pages/Chat.jsx`, `frontend/src/pages/SubjectDetail.jsx`, `frontend/src/App.css` |
+| `2026-12-09T03:00:00+05:30` | Deployment Preparation | **Configuration and feature addition** | `backend/app/config.py`, `backend/app/security.py`, `backend/app/web.py`, `backend/app/main.py`, `backend/app/db.py`, `backend/app/storage/chroma_store.py`, `backend/app/routers/practice.py`, `backend/app/routers/subjects.py`, `backend/requirements.txt`, `frontend/src/api.js`, `frontend/src/AppProvider.jsx`, `frontend/src/App.jsx`, `frontend/src/App.css`, `frontend/src/components/Login.jsx`, `Dockerfile`, `.dockerignore`, `railway.json` |
 ---
 
 ## Detailed Chronological Entries
@@ -277,3 +278,22 @@ These entries cover the feature work referenced in the preceding workspace note.
 - **Why & Necessity:**
   - Brings the study modes, course plan and upload progress from the Indubrata branch into the routed UI, with saved chats and subject-based storage, without changing the existing look.
 - **Verification:** Backend tests for plans, study formatting and mode requests passed with the existing study and upload tests (15 total). Frontend production build passed. Browser interaction and live model output were not verified.
+### 15. Deployment Preparation
+- **Timestamp:** `2026-12-09T03:00:00+05:30`
+- **Impact Classification:** **Configuration and feature addition**
+- **Files Changed:**
+  - `backend/app/config.py`, `backend/app/security.py`, `backend/app/web.py`
+  - `backend/app/main.py`, `backend/app/db.py`, `backend/app/storage/chroma_store.py`
+  - `backend/app/routers/practice.py`, `backend/app/routers/subjects.py`, `backend/requirements.txt`
+  - `frontend/src/api.js`, `frontend/src/AppProvider.jsx`, `frontend/src/App.jsx`, `frontend/src/App.css`
+  - `frontend/src/components/Login.jsx`
+  - `Dockerfile`, `.dockerignore`, `railway.json`
+- **What Changed:**
+  - Added a `DATA_DIR` setting so the SQLite database, ChromaDB data and uploads live in one folder. It defaults to `backend/`, so local development is unchanged.
+  - Added a production entry point that serves the built frontend and mounts the API under `/api`, so one container runs the whole app.
+  - Added an optional access key (`APP_PASSWORD`). When set, API requests need an `X-Access-Key` header or a `?key=` query, and the frontend shows an access screen after a 401. `/health` stays open.
+  - The frontend now calls `/api` in production builds and localhost in development.
+  - Added a Dockerfile, `.dockerignore` and Railway config, and pinned the backend dependencies.
+- **Why & Necessity:**
+  - Allows the app to be deployed as a single service with a persistent volume, and keeps a public deployment from being open to anyone with the URL.
+- **Verification:** Backend tests passed (15). Frontend production build passed. The combined server was run locally with a password and a separate data folder: the app, deep links and health check loaded, the API returned 401 without the key and 200 with it, and all data was written to the data folder. The Docker image and the Railway deploy itself were not run.

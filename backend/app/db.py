@@ -1,9 +1,9 @@
-from pathlib import Path
-
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-DB_PATH = Path(__file__).resolve().parents[1] / "slcm.db"
+from app import config
+
+DB_PATH = config.DATA_DIR / "slcm.db"
 
 engine = create_engine(
     f"sqlite:///{DB_PATH}",

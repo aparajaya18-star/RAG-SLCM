@@ -9,6 +9,7 @@ function AppProvider({ children }) {
     const [subjects, setSubjects] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [locked, setLocked] = useState(false);
 
     const refreshDocuments = useCallback(
         async () => setDocuments(await getDocuments()),
@@ -25,11 +26,24 @@ function AppProvider({ children }) {
         []
     );
 
-    useEffect(() => {
-        Promise.all([refreshDocuments(), refreshSessions(), refreshSubjects()])
-            .catch(() => setError("Could not reach the server. Is the backend running?"))
-            .finally(() => setLoading(false));
+        const load = useCallback(async () => {
+        try {
+            await Promise.all([refreshDocuments(), refreshSessions(), refreshSubjects()]);
+            setLocked(false);
+            setError("");
+            return true;
+        } catch (err) {
+            if (err.response?.status === 401) setLocked(true);
+            else setError("Could not reach the server. Is the backend running?");
+            return false;
+        } finally {
+            setLoading(false);
+        }
     }, [refreshDocuments, refreshSessions, refreshSubjects]);
+
+    useEffect(() => {
+        load();
+    }, [load]);
 
     return (
         <AppContext.Provider
@@ -40,6 +54,8 @@ function AppProvider({ children }) {
                 loading,
                 error,
                 setError,
+                locked,
+                reload: load,
                 refreshDocuments,
                 refreshSessions,
                 refreshSubjects,

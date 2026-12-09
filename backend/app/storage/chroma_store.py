@@ -1,8 +1,7 @@
-from pathlib import Path
 import chromadb
-
+from app import config
 # Persistent storage location
-DB_PATH = Path(__file__).resolve().parents[2] / "chroma_db"
+DB_PATH = config.DATA_DIR / "chroma_db"
 
 client = chromadb.PersistentClient(path=str(DB_PATH))
 

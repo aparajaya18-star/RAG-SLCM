@@ -1,9 +1,37 @@
 import axios from "axios";
 
-export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+export const API_URL =
+    import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:8000" : "/api");
+
+export function getAccessKey() {
+    try {
+        return localStorage.getItem("access_key") ?? "";
+    } catch {
+        return "";
+    }
+}
+
+export function setAccessKey(key) {
+    try {
+        localStorage.setItem("access_key", key);
+    } catch {
+        return;
+    }
+}
+
+const keyQuery = () => {
+    const key = getAccessKey();
+    return key ? `?key=${encodeURIComponent(key)}` : "";
+};
 
 const api = axios.create({
     baseURL: API_URL,
+});
+
+api.interceptors.request.use((config) => {
+    const key = getAccessKey();
+    if (key) config.headers["X-Access-Key"] = key;
+    return config;
 });
 
 const unwrap = (request) => request.then((response) => response.data);
@@ -74,7 +102,7 @@ export const moveAssessment = (id, subjectId) =>
     unwrap(api.patch(`/practice/${id}`, { subject_id: subjectId }));
 export const deleteAssessment = (id) => unwrap(api.delete(`/practice/${id}`));
 export const documentFileUrl = (id, page) =>
-    `${API_URL}/documents/${id}/file${page ? `#page=${page}` : ""}`;
+    `${API_URL}/documents/${id}/file${keyQuery()}${page ? `#page=${page}` : ""}`;
 export const setDocumentType = (id, documentType) =>
     unwrap(api.patch(`/documents/${id}`, { document_type: documentType }));
 export const readBlueprint = (documentIds) =>
@@ -92,4 +120,4 @@ export const savePlan = (subjectId, lines) => unwrap(api.put(`/subjects/${subjec
 export const togglePlanItem = (subjectId, itemId, done) =>
     unwrap(api.patch(`/subjects/${subjectId}/plan/${itemId}`, { done }));
 export const deleteSubjectPlan = (subjectId) => unwrap(api.delete(`/subjects/${subjectId}/plan`));
-export const planPdfUrl = (subjectId) => `${API_URL}/course-plans/${subjectId}`;
+export const planPdfUrl = (subjectId) => `${API_URL}/course-plans/${subjectId}${keyQuery()}`;
