@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
-DB_PATH = Path(os.environ.get("AUTH_DB_PATH", Path(__file__).resolve().parents[1] / "accounts.sqlite3"))
+DB_PATH = Path(os.environ.get("AUTH_DB_PATH", Path(os.getenv("SLCM_DATA_DIR", Path(__file__).resolve().parents[1])) / "accounts.sqlite3"))
 COOKIE = "rag_session"
 TTL = 7 * 24 * 3600
 router = APIRouter()

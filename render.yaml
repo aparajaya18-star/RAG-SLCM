@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: rag-slcm
+    runtime: python
+    branch: Indubrata
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: ALLOWED_ORIGINS
+        value: https://slcm.freedev.app
+      - key: GEMINI_API_KEY
+        sync: false

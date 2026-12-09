@@ -37,7 +37,7 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
-UPLOAD_DIR = Path(__file__).resolve().parents[1] / "uploads"
+UPLOAD_DIR = Path(os.getenv("SLCM_DATA_DIR", Path(__file__).resolve().parents[1])) / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
 
 app.include_router(router)

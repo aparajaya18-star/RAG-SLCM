@@ -1,8 +1,9 @@
+import os
 from pathlib import Path
 import chromadb
 
 # Persistent storage location
-DB_PATH = Path(__file__).resolve().parents[2] / "chroma_db"
+DB_PATH = Path(os.getenv("SLCM_DATA_DIR", Path(__file__).resolve().parents[2])) / "chroma_db"
 
 client = chromadb.PersistentClient(path=str(DB_PATH))
 
