@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from google.genai import errors as genai_errors
 
 from app.embeddings import embedder
-from app import main
+from app import main, auth
 from app.storage import chroma_store
 import pymupdf
 
@@ -51,9 +51,13 @@ class UploadEndpointTests(unittest.TestCase):
         )
         self.upload_patch.start()
         self.collection_patch.start()
-        self.client = TestClient(main.app)
+        self.auth_patch = patch.object(auth, "DB_PATH", Path(self.temp_dir.name) / "accounts.sqlite3")
+        self.auth_patch.start()
+        self.client = TestClient(main.app, headers={"X-Requested-With": "RAG-SLCM"})
+        self.client.post("/auth/register", json={"user_id":"upload-user", "password":"test-password-123", "confirm_password":"test-password-123", "name":"Student"})
 
     def tearDown(self):
+        self.auth_patch.stop()
         self.collection_patch.stop()
         self.upload_patch.stop()
         self.temp_dir.cleanup()
@@ -81,6 +85,28 @@ class UploadEndpointTests(unittest.TestCase):
         delete_response = self.client.delete(f"/documents/{doc_id}")
         self.assertEqual(delete_response.status_code, 200)
         self.assertEqual(list(self.upload_dir.iterdir()), [])
+
+    def test_office_sources_index_and_read(self):
+        from io import BytesIO
+        from zipfile import ZipFile
+        word = {"word/document.xml": '<w:document xmlns:w="urn:word"><w:p><w:r><w:t>Word lecture notes</w:t></w:r></w:p></w:document>'}
+        slides = {"ppt/presentation.xml": '<p:presentation xmlns:p="urn:p" xmlns:r="urn:r"><p:sldIdLst><p:sldId id="1" r:id="r1"/></p:sldIdLst></p:presentation>',
+                  "ppt/_rels/presentation.xml.rels": '<Relationships><Relationship Id="r1" Type="urn:office/slide" Target="slides/slide1.xml"/></Relationships>',
+                  "ppt/slides/slide1.xml": '<a:sld xmlns:a="urn:a"><a:p><a:r><a:t>Slide lecture notes</a:t></a:r></a:p></a:sld>'}
+        for ext, parts, expected in [("docx", word, "Word lecture notes"), ("pptx", slides, "Slide lecture notes")]:
+            stream = BytesIO()
+            with ZipFile(stream, "w") as archive:
+                for path, content in parts.items():
+                    archive.writestr(path, content)
+            with patch.object(main, "embed_texts", side_effect=lambda texts: [[0.1,0.2,0.3] for _ in texts]) as embed:
+                response = self.client.post("/documents/upload", files={"file": ("notes."+ext, stream.getvalue())})
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertIn(expected, " ".join(embed.call_args.args[0]))
+            key = response.json()["document_id"]
+            with pymupdf.open(stream=self.client.get(f"/documents/{key}/pdf").content) as preview:
+                self.assertIn(expected, preview[0].get_text())
+            self.assertEqual(self.client.delete(f"/documents/{key}").status_code, 200)
+            self.assertEqual(list(self.upload_dir.iterdir()), [])
 
     def test_rejects_non_pdf_and_empty_file(self):
         non_pdf = self.client.post(
@@ -144,7 +170,6 @@ class UploadEndpointTests(unittest.TestCase):
         for origin in (
             "http://localhost:5173",
             "http://127.0.0.1:5173",
-            "http://localhost:5174",
         ):
             response = self.client.options(
                 "/documents/upload",

@@ -1,0 +1,17 @@
+.auth-screen { min-height:100vh; display:grid; place-items:center; padding:24px; background:var(--bg); color:var(--text); }
+.auth-card { width:min(100%,420px); display:grid; gap:18px; padding:32px; background:var(--surface); border:1px solid var(--border); border-radius:18px; box-shadow:0 16px 48px #20232c12; }
+.auth-card h1,.auth-card p { margin:0; }
+.auth-card label { display:grid; gap:7px; }
+.auth-card input { padding:12px; border:1px solid #b9bdc9; border-radius:7px; font:inherit; }
+.auth-card button,.account-bar button { padding:9px 14px; border:1px solid #c4c7d1; border-radius:7px; cursor:pointer; }
+.auth-card button[type=submit],.auth-card button:not([type]) { background:var(--accent); color:var(--surface); }
+.auth-card [role=alert] { color:#a12525; }
+
+.account-bar,.auth-heading {display:flex;align-items:center;gap:8px}
+.auth-heading {justify-content:space-between}
+.account-bar {margin-left:auto;color:var(--text-secondary);font-size:12px;min-width:0;letter-spacing:normal}
+.account-bar span {max-width:18ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-bar button,.dashboard header .account-bar button,.auth-card .theme-switch {background:var(--surface);color:var(--accent);border:1px solid var(--border-strong);padding:6px 9px;border-radius:6px;white-space:nowrap;font-size:12px}
+@media(max-width:600px){.account-bar{gap:4px}.account-bar span{max-width:10ch}}
+button.theme-switch,.account-bar button.icon-action,.dashboard header button.theme-switch,.auth-card button.theme-switch {display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;flex:none;max-width:none}
+.auth-card label small {color:var(--text-secondary);font-weight:400}

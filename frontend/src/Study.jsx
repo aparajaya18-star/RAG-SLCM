@@ -26,7 +26,6 @@ export function Activity({message:m,open,rate,cards,now}) {
     const [finished,setFinished]=useState(false);
     const exam=m.mode==="Mock exam";
     return <section className="study">
-        <small>{m.mode} · {m.level}</small>
         {exam && <h3>30 minutes · 20 marks</h3>}
         {m.items.map((item,i)=>{
             const {front,back,relation,cite}=item;
@@ -35,7 +34,7 @@ export function Activity({message:m,open,rate,cards,now}) {
             const card=m.mode==="Flashcards";
             const saved=cards.find(c=>c.id===item.id);
             const answer=<div>{back} {link}</div>;
-            if(m.mode==="Concept map") return <div key={i} className="edge"><b>{front}</b><span>→ {relation} →</span><b>{back}</b>{link}</div>;
+            if(m.mode==="Concept map") return <div key={i} className="edge"><b>{front}</b><span>{relation ? "→ "+relation+" →" : "→"}</span><b>{back}</b>{link}</div>;
             return <article key={i}>
                 <strong>{front}</strong>
                 {(exam || m.mode==="Quiz") && <textarea aria-label={"Response "+(i+1)} placeholder="Your answer" />}

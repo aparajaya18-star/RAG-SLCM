@@ -46,7 +46,7 @@
 
     border-radius: 12px;
     background: var(--accent);
-    color: white;
+    color: var(--surface);
 
     font-size: 20px;
     font-weight: 700;
@@ -82,7 +82,7 @@
     border-radius: 9px;
 
     background: var(--accent);
-    color: white;
+    color: var(--surface);
 
     font-size: 13px;
     font-weight: 600;
@@ -677,7 +677,7 @@
     border-radius: 7px;
 
     background: var(--accent);
-    color: white;
+    color: var(--surface);
 
     font-size: 11px;
     font-weight: 600;
@@ -685,7 +685,7 @@
     transition: background 0.2s;
 }
 
-.input-bottom button:hover:not(:disabled) {
+.input-bottom button[type=submit]:hover:not(:disabled) {
     background: var(--accent-hover);
 }
 
@@ -749,7 +749,7 @@
     border-radius: 8px;
 
     background: var(--accent);
-    color: white;
+    color: var(--surface);
 
     font-size: 11px;
     font-weight: 650;
@@ -771,13 +771,13 @@
     }
 
 }
-.sidebar {background:#f1f2ec; padding:24px 20px}
+.sidebar {background:var(--surface-secondary); padding:24px 20px}
 .brand-icon {border-radius:5px;font: bold 25px Georgia,serif}
 .brand h1 {letter-spacing:.02em}
 .upload-dropzone {position:relative;display:grid;gap:5px;text-align:center;cursor:pointer;padding:15px;margin-top:18px;border:1px dashed #98a69b;border-radius:7px;font-size:14px;overflow-wrap:anywhere}
 .upload-dropzone span {font-size:12px;color:var(--text-secondary)}
 .upload-dropzone input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.upload-dropzone:hover,.upload-dropzone:focus-within {background:white;border-color:var(--accent)}
+.upload-dropzone:hover,.upload-dropzone:focus-within {background:var(--surface);border-color:var(--accent)}
 .topbar {background:transparent}
 .breadcrumb-current {font-size:16px}
 .selection-status {background:transparent;color:var(--text-secondary);font-size:13px}
@@ -809,7 +809,7 @@
 .study summary {cursor:pointer;color:var(--accent);font-weight:600;padding:6px 0}
 .tools {min-width:0;border:0;border-bottom:1px solid var(--border-strong);padding:16px 0;margin:0;grid-column:1/-1}
 .tools label {display:block}
-.study button,.reader button,.doc-actions button,select,.source-id {font:inherit;font-size:13px;border:1px solid var(--border-strong);padding:5px 8px;background:white;color:var(--accent);border-radius:5px;margin:3px;max-width:96%;text-align:left;overflow-wrap:anywhere}
+.study button,.reader button,.doc-actions button,select,.source-id {font:inherit;font-size:13px;border:1px solid var(--border-strong);padding:5px 8px;background:var(--surface);color:var(--accent);border-radius:5px;margin:3px;max-width:96%;text-align:left;overflow-wrap:anywhere}
 .study button:hover,.doc-actions button:hover,.reader button:hover {background:var(--accent-light)}
 .study textarea {display:block;width:100%;resize:vertical;padding:10px;border:1px solid var(--border-strong);border-radius:6px;margin:8px 0}
 .study article {margin:14px 0;padding-bottom:12px;border-bottom:1px solid var(--border);white-space:pre-wrap}
@@ -823,7 +823,7 @@
 .sidebar {min-width:0;max-height:100dvh;overflow:auto;position:sticky;top:0}
 .sidebar>* {flex-shrink:0}
 .reading {grid-template-columns:250px minmax(0,1fr) minmax(0,1fr)}
-.reader {position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;background:white;border-left:1px solid var(--border)}
+.reader {position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--border)}
 .reader header {padding:10px;overflow-wrap:anywhere;font-size:13px}
 .reader iframe {width:100%;flex:1;border:none}
 @media(max-width:1050px){
@@ -841,7 +841,7 @@
 .app-layout.reading {grid-template-columns:clamp(160px,18vw,220px) minmax(0,1fr) 39vw}
 .reading .main-workspace {padding-bottom:0}
 .reader,.sources {position:sticky;inset:0 auto auto;height:100dvh;min-width:0;overflow:auto;overflow-wrap:anywhere}
-.sources {background:white;border-left:1px solid var(--border);padding:24px 14px;font-size:14px}
+.sources {background:var(--surface);border-left:1px solid var(--border);padding:24px 14px;font-size:14px}
 .sources p {color:var(--text-secondary)}
 .sidebar {padding:23px 12px}
 .brand {margin-bottom:12px}
@@ -854,9 +854,9 @@
 .subjectName svg {flex:none}
 .subjectRow .hoverAction {opacity:0;font-size:18px;padding:4px 6px}
 .subjectRow:hover .hoverAction,.subjectRow .hoverAction:focus-visible {opacity:1}
-.subjectRow:hover,.pdfRow:hover,.tools .thread:hover {background:#e6e9e2}
+.subjectRow:hover,.pdfRow:hover,.tools .thread:hover {background:var(--surface-secondary)}
 .tools .thread {display:block;padding-left:28px;width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:13px}
-.tools .current {background:#dae5dc}
+.tools .current {background:var(--accent-light)}
 .pdfRow {flex-wrap:wrap;border-bottom:1px solid var(--border);padding:6px 0}
 .pdfRow button:first-child {flex:1;font-size:13px}
 .pdfRow small {color:#a04434;font-weight:600}
@@ -921,24 +921,24 @@ dialog button:last-child {background:var(--accent);color:white}
 .sources hr {border:0;border-top:1px solid var(--border);margin:20px 0 10px}
 .input-bottom {font-size:12px;color:var(--text-secondary);gap:10px}
 .input-bottom button[type=submit] {display:grid;place-items:center;border-radius:50%;width:32px;height:32px;padding:0}
-.input-bottom .modes button,#sourceMenu button {background:white;border:0;color:var(--accent);padding:6px;font-size:13px;text-align:left;font-weight:500;margin:0}
-#sourceMenu,#modeList {border:1px solid var(--border);border-radius:10px;background:white;box-shadow:0 6px 24px #17282020;padding:6px;width:190px;max-height:245px}
+.input-bottom .modes button,#sourceMenu button {background:var(--surface);border:0;color:var(--accent);padding:6px;font-size:13px;text-align:left;font-weight:500;margin:0}
+#sourceMenu,#modeList {border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px #17282020;padding:6px;width:190px;max-height:245px}
 #sourceMenu {margin:0}
-#modeList {width:255px;max-height:90dvh;padding-bottom:70px}
+#modeList {width:255px;max-height:90dvh;padding:6px}
 .modes>button {anchor-name:--mode}
 @supports (position-anchor:--mode){
  #modeList {position-anchor:--mode;inset:auto auto anchor(top) anchor(left);margin:0 0 6px;position-try-fallbacks:flip-block,flip-inline}
 }
 #modeList button,#sourceMenu button {display:block;width:100%;overflow-wrap:anywhere;padding:8px;border-radius:5px}
 #modeList button:is(:hover,:focus),#sourceMenu button:hover {background:var(--accent-light)}
-#modeList small {display:none;position:absolute;bottom:6px;left:10px;right:10px;height:54px;line-height:1.5;color:var(--text-secondary);font-size:12px}
-#modeList button:is(:hover,:focus-visible) small {display:block;background:white}
-#modeList:has(button:hover) button:not(:hover) small {display:none}
+#modeList small {display:block;position:static;font-weight:400;line-height:1.5;color:var(--text-secondary);font-size:12px}
+#modeList button:is(:hover,:focus-visible) small {display:block}
+
 #sourceMenu small {display:block;color:var(--text-secondary);padding:6px}
 .destinations {border-top:1px solid var(--border);padding-left:10px}
 .pdf-tabs,.pdf-tabs div {display:flex;align-items:center;gap:2px}
 .pdf-tabs {overflow-x:auto;flex:none;margin:8px 0;gap:6px}
-.pdf-tabs button {background:white;border:none;border-radius:5px;font-size:12px;white-space:nowrap;padding:7px;color:var(--text)}
+.pdf-tabs button {background:var(--surface);border:none;border-radius:5px;font-size:12px;white-space:nowrap;padding:7px;color:var(--text)}
 .pdf-tabs>button {position:sticky;left:0;box-shadow:2px 0 0 var(--border)}
 .pdf-tabs div button:first-child {overflow:hidden;text-overflow:ellipsis;max-width:140px}
 .pdf-tabs button[aria-pressed=true],.pdf-tabs button:hover {background:var(--accent-light);color:var(--accent)}
@@ -947,5 +947,43 @@ dialog button:last-child {background:var(--accent);color:white}
 .hide-right .sources.reader,.sources iframe[hidden] {display:none}
 @media(max-width:700px){.sources.reader {position:fixed;inset:auto 0 0;height:48dvh}}
 #subjectMenu {margin:0;border:1px solid var(--border);padding:4px;border-radius:8px;box-shadow:0 5px 20px #14282120}
-#subjectMenu button {border:0;background:white;color:#a33434;padding:9px 14px;font-size:14px;border-radius:5px}
+#subjectMenu button {border:0;background:var(--surface);color:#a33434;padding:9px 14px;font-size:14px;border-radius:5px}
 #subjectMenu button:hover {background:#fff1ef}
+
+.input-bottom .modes>button:is(:hover,:focus-visible) {background:var(--accent-light);color:var(--accent)}
+#modeList { max-height:min(65dvh,440px); overflow:auto; }
+.topbar:has(.account-bar) {flex-wrap:wrap;height:auto}
+dialog {background:var(--surface);color:var(--text)}
+.main-workspace>.home-link {position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:14px;z-index:5;display:grid;place-items:center;width:40px;height:40px;padding:0;background:var(--surface);border-radius:50%}
+#modeList {width:min(340px,calc(100vw - 20px));max-height:none;overflow:visible}
+@media(max-height:630px){#modeList {position:fixed;inset:0;margin:auto}#modeList button {padding:5px 8px}}
+@media(max-height:450px){#modeList small {display:none}}
+@media(hover:hover) and (pointer:fine){
+    .source-title .add-file,.pdfRow .delete-source {opacity:0}
+    .source-title .add-file:is(:hover,:focus-within),.pdfRow:is(:hover,:focus-within) .delete-source {opacity:1}
+}
+.pdfRow button.delete-source {flex:none;display:grid;place-items:center;width:32px;height:32px;padding:4px}
+.topbar:has(.ribbon-title) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);align-items:center}
+.ribbon-title {text-align:center}
+.ribbon-end {display:flex;align-items:center;justify-self:end;gap:6px}
+.topbar {container-type:inline-size}
+@container (max-width:620px){.ribbon-end .account-bar span{display:none}}
+.chat-row {display:flex;align-items:center;min-width:0}
+.chat-row>.thread {flex:1;min-width:0}
+.chat-row button.delete-chat {width:34px;height:34px;display:grid;place-items:center;padding:0;border:0;background:transparent;color:var(--text-muted);flex:none}
+@media(hover:hover) and (pointer:fine){.chat-row .delete-chat {opacity:0}.chat-row:is(:hover,:focus-within) .delete-chat{opacity:1}}
+.panel-toggle,.pdfRow button:first-child,.source-heading strong,.plan-wrap button,.sources>div>p {
+    display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%;
+}
+.ribbon-start,.ribbon-end {min-width:0;max-width:100%}
+.ribbon-end {justify-self:stretch;justify-content:flex-end}
+.ribbon-end .account-bar {margin-left:0}
+.ribbon-end .panel-toggle {flex:0 1 auto}
+.messages {gap:16px}
+.message-row.user {justify-content:flex-end}
+.message-row.assistant {justify-content:flex-start}
+.message-row .message-body {flex:0 1 auto;width:fit-content;max-width:92%;padding:11px 15px;background:var(--surface);border:1px solid var(--border);border-radius:3px 16px 16px 16px;overflow-wrap:anywhere}
+.message-row.user .message-body {max-width:82%;background:var(--accent-light);border-color:transparent;border-radius:16px 3px 16px 16px}
+.reply-meta {margin-top:10px;color:var(--text-muted);font-size:11px;text-align:left}
+.message-body .markdown-content>:first-child {margin-top:0}
+.message-body .markdown-content>:last-child {margin-bottom:0}

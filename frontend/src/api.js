@@ -1,8 +1,17 @@
 
 import axios from "axios";
 
-const api = axios.create({
-    baseURL: "http://localhost:8000",
+export const api = axios.create({
+    baseURL: "/api",
+    withCredentials: true,
+    headers: {"X-Requested-With": "RAG-SLCM"},
+});
+
+api.interceptors.response.use(response => response, error => {
+    if(api.defaults.headers.common["X-User-ID"] && error.response?.status === 401 && !["/auth/login", "/auth/register"].includes(error.config?.url)) {
+        window.dispatchEvent(new Event("session-ended"));
+    }
+    return Promise.reject(error);
 });
 
 export async function uploadDocument(file, report) {
