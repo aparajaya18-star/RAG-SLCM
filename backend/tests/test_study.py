@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import json
 
 from app.generation import answer_generator as generator
+from app.generation import core
 
 
 class StudyTests(unittest.TestCase):
@@ -12,7 +13,7 @@ class StudyTests(unittest.TestCase):
         response = SimpleNamespace(text=json.dumps(dict(sufficient=True, items=[
             dict(front="Sky colour?", back="Blue", source=1, quote=quote)])))
         with patch.object(generator, "retrieve_chunks", return_value=[chunk]), patch.object(
-            generator.client.models, "generate_content", return_value=response
+            core.client.models, "generate_content", return_value=response
         ):
             return generator.study("Sky", ["abc"], "Flashcards", "Beginner", [])
 

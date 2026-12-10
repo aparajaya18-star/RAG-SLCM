@@ -36,7 +36,7 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
-const CHARGED = /\/(sessions\/[^/]+\/ask|chat\/ask|practice\/(mcq|paper|blueprint)|practice\/[^/]+\/attempts)$/;
+const CHARGED = /\/(sessions\/[^/]+\/ask|chat\/ask|practice\/(mcq|paper|blueprint|flashcards|revision)|practice\/[^/]+\/attempts)$/;
 let chargedListener = null;
 
 export function onCharged(listener) {
@@ -153,6 +153,8 @@ export const askInSession = (id, question, documentIds, mode, level) =>
 
 export const createMcqs = (body) => unwrap(api.post("/practice/mcq", body));
 export const createPaper = (body) => unwrap(api.post("/practice/paper", body));
+export const createFlashcards = (body) => unwrap(api.post("/practice/flashcards", body));
+export const createRevision = (body) => unwrap(api.post("/practice/revision", body));
 export const getAssessments = (params = {}) =>
     unwrap(api.get("/practice", { params })).then((data) => data.assessments);
 export const getAssessment = (id) => unwrap(api.get(`/practice/${id}`));

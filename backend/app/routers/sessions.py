@@ -6,6 +6,7 @@ from sqlalchemy import select, update, delete, func
 from sqlalchemy.orm import Session
 
 from app.access import current_user, owned, quota_key
+from app.generation.errors import http_error
 from app.quota import charge, refund
 from app.db import get_db
 from app.models import StudySession, ChatMessage, Document, Subject, Assessment
@@ -181,10 +182,7 @@ def ask_in_session(
             )
     except Exception as error:
         refund(db, key)
-        raise HTTPException(
-            status_code=500,
-            detail=f"Answer generation failed: {str(error)}"
-        )
+        raise http_error(error, "Answer generation")
 
     db.add(ChatMessage(session_id=session_id, role="user", content=question))
     db.add(ChatMessage(

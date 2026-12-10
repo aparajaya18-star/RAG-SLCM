@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { createMcqs, createPaper, errorMessage, getAssessments, readBlueprint } from "../api";
+import { createFlashcards, createMcqs, createPaper, createRevision, errorMessage, getAssessments, readBlueprint } from "../api";
 import { useApp } from "../AppContext";
 import UsageNote from "../components/UsageNote";
-import { formatDate } from "../utils";
+import { formatDate, KIND_TAGS } from "../utils";
 
 const DEFAULT_SECTIONS = [
     { title: "Section A: Short Answer", question_type: "short_answer", count: 5, marks_each: 2 },
@@ -51,6 +51,7 @@ function Practice() {
     const [topic, setTopic] = useState("");
     const [difficulty, setDifficulty] = useState("medium");
     const [count, setCount] = useState(10);
+    const [cardCount, setCardCount] = useState(15);
     const [examType, setExamType] = useState("mid_semester");
     const [totalMarks, setTotalMarks] = useState(50);
     const [duration, setDuration] = useState(90);
@@ -136,7 +137,11 @@ function Practice() {
             const result =
                 kind === "mcq"
                     ? await createMcqs({ ...scope, count: clamp(count, 1, 30), difficulty })
-                    : await createPaper({
+                    : kind === "flashcards"
+                      ? await createFlashcards({ ...scope, count: clamp(cardCount, 5, 40), difficulty })
+                      : kind === "revision"
+                        ? await createRevision(scope)
+                        : await createPaper({
                           ...scope,
                           exam_type: examType,
                           total_marks: clamp(custom ? customTotal : totalMarks, 20, 200),
@@ -156,7 +161,7 @@ function Practice() {
         <div className="page">
             <header className="page-header">
                 <h1>Practice</h1>
-                <p>Generate a quiz or a full question paper from your own material.</p>
+                <p>Generate a quiz, a question paper, flashcards or a revision sheet from your own material.</p>
             </header>
 
             <form className="card form" onSubmit={handleGenerate}>
@@ -166,6 +171,12 @@ function Practice() {
                     </button>
                     <button type="button" className={kind === "paper" ? "active" : ""} onClick={() => setKind("paper")}>
                         Question paper
+                    </button>
+                    <button type="button" className={kind === "flashcards" ? "active" : ""} onClick={() => setKind("flashcards")}>
+                        Flashcards
+                    </button>
+                    <button type="button" className={kind === "revision" ? "active" : ""} onClick={() => setKind("revision")}>
+                        Revision sheet
                     </button>
                 </div>
 
@@ -200,22 +211,30 @@ function Practice() {
                         <span>Topic (optional)</span>
                         <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Leave empty to cover everything" />
                     </label>
-                    <label className="field">
-                        <span>Difficulty</span>
-                        <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
-                            <option value="easy">Easy</option>
-                            <option value="medium">Medium</option>
-                            <option value="hard">Hard</option>
-                        </select>
-                    </label>
+                    {kind !== "revision" && (
+                        <label className="field">
+                            <span>Difficulty</span>
+                            <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
+                                <option value="easy">Easy</option>
+                                <option value="medium">Medium</option>
+                                <option value="hard">Hard</option>
+                            </select>
+                        </label>
+                    )}
                 </div>
 
-                {kind === "mcq" ? (
+                {kind === "mcq" || kind === "flashcards" ? (
                     <label className="field">
-                        <span>Number of questions (1-30)</span>
-                        <input type="number" min={1} max={30} value={count} onChange={(e) => setCount(e.target.value)} />
+                        <span>{kind === "mcq" ? "Number of questions (1-30)" : "Number of cards (5-40)"}</span>
+                        <input
+                            type="number"
+                            min={kind === "mcq" ? 1 : 5}
+                            max={kind === "mcq" ? 30 : 40}
+                            value={kind === "mcq" ? count : cardCount}
+                            onChange={(e) => (kind === "mcq" ? setCount : setCardCount)(e.target.value)}
+                        />
                     </label>
-                ) : (
+                ) : kind === "paper" ? (
                     <>
                         <div className="field">
                             <span>Past papers (optional)</span>
@@ -315,7 +334,7 @@ function Practice() {
                             </div>
                         )}
                     </>
-                )}
+                ) : null}
 
                 {error && <p className="field-error">{error}</p>}
                 <UsageNote />
@@ -323,9 +342,12 @@ function Practice() {
                 <button className="btn btn-primary" type="submit" disabled={generating || usage?.remaining === 0}>
                     {generating
                         ? "Generating... this can take a minute"
-                        : kind === "mcq"
-                          ? "Generate quiz"
-                          : "Generate paper"}
+                        : {
+                              mcq: "Generate quiz",
+                              paper: "Generate paper",
+                              flashcards: "Generate flashcards",
+                              revision: "Generate revision sheet",
+                          }[kind]}
                 </button>
             </form>
 
@@ -338,7 +360,7 @@ function Practice() {
                         {history.map((item) => (
                             <Link key={item.assessment_id} to={`/practice/${item.assessment_id}`} className="list-item">
                                 <span>
-                                    <span className="tag">{item.kind === "mcq" ? "MCQ" : "PAPER"}</span>{" "}
+                                    <span className="tag">{(KIND_TAGS[item.kind] ?? "Set").toUpperCase()}</span>{" "}
                                     <strong>{item.title}</strong>
                                 </span>
                                 <span className="muted small">

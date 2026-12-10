@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app import config
 from app.access import current_user, is_guest, owned, quota_key
+from app.generation.errors import http_error
 from app.guests import purge_guests
 from app.quota import charge, refund, usage_info
 from app.db import Base, SessionLocal, engine, get_db, migrate
@@ -244,10 +245,7 @@ def upload_document(
     except Exception as error:
         if written:
             file_path.unlink(missing_ok=True)
-        raise HTTPException(
-            status_code=500,
-            detail=f"Document processing failed: {str(error)}"
-        )
+        raise http_error(error, "Document processing")
 
     finally:
         stages.pop(job, None)
@@ -399,10 +397,7 @@ def ask_question(
         return result
     except Exception as error:
         refund(db, key)
-        raise HTTPException(
-            status_code=500,
-            detail=f"Answer generation failed: {str(error)}"
-        )
+        raise http_error(error, "Answer generation")
 
 @app.put("/course-plans/{key}")
 def replace_plan(

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app import config
 from app.access import current_user, owned, quota_key
+from app.generation.errors import http_error
 from app.quota import charge, refund
 from app.db import get_db
 from app.models import Assessment, Attempt, Document, StudySession, Subject
@@ -17,9 +18,11 @@ from app.generation.practice import (
     generate_mcqs,
     generate_paper,
     default_sections,
-    extract_blueprint
+    extract_blueprint,
+    generate_flashcards,
+    generate_revision_sheet
 )
-from app.generation.grading import score_mcq, grade_paper
+from app.generation.grading import score_mcq, score_cards, grade_paper
 from app.serializers import assessment_to_dict, attempt_to_dict
 
 router = APIRouter(prefix="/practice", tags=["practice"])
@@ -44,6 +47,13 @@ class MCQRequest(Scope):
     count: int = Field(default=10, ge=1, le=30)
     difficulty: Difficulty = "medium"
 
+class FlashcardRequest(Scope):
+    count: int = Field(default=15, ge=5, le=40)
+    difficulty: Difficulty = "medium"
+
+class RevisionRequest(Scope):
+    pass
+
 class SectionSpec(BaseModel):
     title: str
     question_type: Literal["short_answer", "long_answer", "numerical"]
@@ -64,6 +74,7 @@ class BlueprintRequest(BaseModel):
 class AttemptCreate(BaseModel):
     answers: list[int | None] | None = None
     written: dict[str, str] | None = None
+    known: list[int] | None = None
 
 class AssessmentMove(BaseModel):
     subject_id: str | None
@@ -143,11 +154,41 @@ def create_mcqs(body: MCQRequest, db: Session = Depends(get_db), user: str = Dep
         content = generate_mcqs(chunks, body.count, body.difficulty, body.topic)
     except Exception as error:
         refund(db, key)
-        raise HTTPException(status_code=500, detail=f"MCQ generation failed: {str(error)}")
+        raise http_error(error, "Quiz generation")
 
     config = {"count": body.count, "difficulty": body.difficulty, "topic": body.topic}
     title = f"MCQs: {body.topic}" if body.topic else "MCQ practice"
     return save_assessment(db, user, "mcq", title, subject_id, body.session_id, config, content)
+
+@router.post("/flashcards")
+def create_flashcards(body: FlashcardRequest, db: Session = Depends(get_db), user: str = Depends(current_user), key: str = Depends(quota_key)):
+    subject_id, chunks = prepare_material(db, body, limit=24, user=user)
+
+    charge(db, key)
+    try:
+        content = generate_flashcards(chunks, body.count, body.difficulty, body.topic)
+    except Exception as error:
+        refund(db, key)
+        raise http_error(error, "Flashcard generation")
+
+    config = {"count": body.count, "difficulty": body.difficulty, "topic": body.topic}
+    title = f"Flashcards: {body.topic}" if body.topic else "Flashcards"
+    return save_assessment(db, user, "flashcards", title, subject_id, body.session_id, config, content)
+
+@router.post("/revision")
+def create_revision_sheet(body: RevisionRequest, db: Session = Depends(get_db), user: str = Depends(current_user), key: str = Depends(quota_key)):
+    subject_id, chunks = prepare_material(db, body, limit=30, user=user)
+
+    charge(db, key)
+    try:
+        content = generate_revision_sheet(chunks, body.topic)
+    except Exception as error:
+        refund(db, key)
+        raise http_error(error, "Revision sheet generation")
+
+    config = {"topic": body.topic}
+    title = content["title"] if not body.topic else f"Revision: {body.topic}"
+    return save_assessment(db, user, "revision", title, subject_id, body.session_id, config, content)
 
 @router.post("/blueprint")
 def read_blueprint(body: BlueprintRequest, db: Session = Depends(get_db), user: str = Depends(current_user), key: str = Depends(quota_key)):
@@ -167,7 +208,7 @@ def read_blueprint(body: BlueprintRequest, db: Session = Depends(get_db), user: 
         raise HTTPException(status_code=422, detail=str(error))
     except Exception as error:
         refund(db, key)
-        raise HTTPException(status_code=500, detail=f"Could not read the past papers: {str(error)}")
+        raise http_error(error, "Reading the past papers")
 
 @router.post("/paper")
 def create_paper(body: PaperRequest, db: Session = Depends(get_db), user: str = Depends(current_user), key: str = Depends(quota_key)):
@@ -196,7 +237,7 @@ def create_paper(body: PaperRequest, db: Session = Depends(get_db), user: str = 
         content = generate_paper(chunks, label, body.difficulty, sections, style)
     except Exception as error:
         refund(db, key)
-        raise HTTPException(status_code=500, detail=f"Paper generation failed: {str(error)}")
+        raise http_error(error, "Paper generation")
 
     config = {
         "exam_type": body.exam_type,
@@ -264,13 +305,18 @@ def submit_attempt(assessment_id: str, body: AttemptCreate, db: Session = Depend
     if assessment is None:
         raise HTTPException(status_code=404, detail="Assessment not found.")
 
-    graded_by_ai = assessment.kind != "mcq"
+    if assessment.kind == "revision":
+        raise HTTPException(status_code=400, detail="Revision sheets have no attempts.")
+
+    graded_by_ai = assessment.kind == "paper"
     if graded_by_ai:
         charge(db, key)
 
     try:
         if assessment.kind == "mcq":
             result = score_mcq(assessment.content, body.answers or [])
+        elif assessment.kind == "flashcards":
+            result = score_cards(assessment.content, body.known or [])
         else:
             result = grade_paper(assessment.content, body.written or {})
     except ValueError as error:
@@ -280,7 +326,7 @@ def submit_attempt(assessment_id: str, body: AttemptCreate, db: Session = Depend
     except Exception as error:
         if graded_by_ai:
             refund(db, key)
-        raise HTTPException(status_code=500, detail=f"Marking failed: {str(error)}")
+        raise http_error(error, "Marking")
 
     attempt = Attempt(
         assessment_id=assessment_id,
