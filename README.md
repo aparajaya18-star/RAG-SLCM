@@ -2,6 +2,8 @@
 
 An AI-powered study assistant that uses Retrieval-Augmented Generation (RAG) to answer questions based on uploaded academic materials.
 
+Live link: slcm.freedev.app
+
 ## Features
 
 - Upload and process PDF lecture materials.
