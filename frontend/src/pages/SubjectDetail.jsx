@@ -5,7 +5,7 @@ import { errorMessage, getAssessments, getSessions, moveDocument } from "../api"
 import { useApp } from "../AppContext";
 import CoursePlan from "../components/CoursePlan";
 import UploadBox from "../components/UploadBox";
-import { formatDate } from "../utils";
+import { formatDate, KIND_TAGS } from "../utils";
 
 function SubjectDetail() {
     const { subjectId } = useParams();
@@ -125,13 +125,13 @@ function SubjectDetail() {
             <section className="stack">
                 <h2 className="section-title">Practice ({assessments.length})</h2>
                 {assessments.length === 0 ? (
-                    <p className="muted">No quizzes or papers in this subject yet.</p>
+                    <p className="muted">No practice sets in this subject yet.</p>
                 ) : (
                     <div className="list">
                         {assessments.map((item) => (
                             <Link key={item.assessment_id} to={`/practice/${item.assessment_id}`} className="list-item">
                                 <span>
-                                    <span className="tag">{item.kind === "mcq" ? "MCQ" : "PAPER"}</span>{" "}
+                                    <span className="tag">{(KIND_TAGS[item.kind] ?? "Set").toUpperCase()}</span>{" "}
                                     <strong>{item.title}</strong>
                                 </span>
                                 <span className="muted small">{formatDate(item.created_at)}</span>

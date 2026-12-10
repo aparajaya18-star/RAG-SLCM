@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import json
 
 from app.generation import answer_generator as generator
+from app.generation import core
 
 
 class StudyTests(unittest.TestCase):
@@ -12,7 +13,7 @@ class StudyTests(unittest.TestCase):
         response = SimpleNamespace(text=json.dumps(dict(sufficient=True, items=[
             dict(front="Sky colour?", back="Blue", source=1, quote=quote)])))
         with patch.object(generator, "retrieve_chunks", return_value=[chunk]), patch.object(
-            generator.client.models, "generate_content", return_value=response
+            core.client.models, "generate_content", return_value=response
         ):
             return generator.study("Sky", ["abc"], "Flashcards", "Beginner", [])
 
@@ -31,8 +32,13 @@ class StudyTests(unittest.TestCase):
         from tempfile import TemporaryDirectory
         from uuid import uuid4
         import pymupdf
+        from app.db import get_db
+        from app.models import Document
         api = TestClient(main.app)
         doc_id = str(uuid4())
+        db = next(main.app.dependency_overrides[get_db]())
+        db.add(Document(id=doc_id, filename="notes.pdf", pages=1, chunks=1, owner="local"))
+        db.commit()
         with TemporaryDirectory() as root, patch.object(main, "UPLOAD_DIR", Path(root)):
             with pymupdf.open() as pdf:
                 pdf.new_page()

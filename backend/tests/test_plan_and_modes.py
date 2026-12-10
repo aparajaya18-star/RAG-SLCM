@@ -71,12 +71,12 @@ def test_session_ask_with_mode_saves_message():
     with patch.object(sessions, "study", return_value=studied) as study:
         response = client.post(
             f"/sessions/{session}/ask",
-            json={"question": "Waves", "mode": "Quiz", "level": "Beginner"}
+            json={"question": "Waves", "mode": "Tutor", "level": "Beginner"}
         )
 
     assert response.status_code == 200
-    assert response.json()["answer"] == "**1. Q?**\n\nAnswer: A [S1]"
-    assert study.call_args.args[2:4] == ("Quiz", "Beginner")
+    assert response.json()["answer"] == "### Q?\n\nA [S1]"
+    assert study.call_args.args[2:4] == ("Tutor", "Beginner")
 
     messages = client.get(f"/sessions/{session}").json()["messages"]
     assert [m["role"] for m in messages] == ["user", "assistant"]
@@ -88,3 +88,11 @@ def test_session_ask_rejects_unknown_mode():
     session = client.post("/sessions", json={}).json()["session_id"]
     response = client.post(f"/sessions/{session}/ask", json={"question": "x", "mode": "Nope"})
     assert response.status_code == 422
+
+def test_session_ask_rejects_modes_that_belong_elsewhere():
+    client = make_client()
+    session = client.post("/sessions", json={}).json()["session_id"]
+
+    for mode in ("Quiz", "Mock exam", "Flashcards", "Revision sheet", "Concept map"):
+        response = client.post(f"/sessions/{session}/ask", json={"question": "x", "mode": mode})
+        assert response.status_code == 422

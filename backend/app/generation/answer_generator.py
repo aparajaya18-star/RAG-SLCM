@@ -4,7 +4,7 @@ from typing import Literal
 from google.genai import types
 from pydantic import BaseModel, Field
 
-from app.generation.core import MODEL_NAME, build_context, client, format_history, generate_text
+from app.generation.core import build_context, format_history, generate, generate_text
 from app.storage.retriever import retrieve_chunks
 
 def condense_question(question: str, history: list):
@@ -128,9 +128,8 @@ If evidence is inadequate return sufficient=false and empty items. For each item
 Previous discussion: {json.dumps(history[-4:])}
 Topic or question: {json.dumps(question)}
 Passages: {json.dumps(passages)}"""
-    result = client.models.generate_content(model=MODEL_NAME, contents=prompt,
-        config=types.GenerateContentConfig(response_mime_type="application/json",
-            response_schema=StudyResponse, temperature=0.2, max_output_tokens=6000))
+    result = generate(prompt, types.GenerateContentConfig(response_mime_type="application/json",
+        response_schema=StudyResponse, temperature=0.2, max_output_tokens=6000))
     data = StudyResponse.model_validate_json(result.text)
     if not data.sufficient or not data.items:
         return insufficient

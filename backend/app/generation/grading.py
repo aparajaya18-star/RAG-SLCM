@@ -21,6 +21,16 @@ def score_mcq(content: dict, answers: list):
         "data": {"answers": picked}
     }
 
+def score_cards(content: dict, known: list):
+    total = len(content["cards"])
+    valid = sorted({i for i in known if isinstance(i, int) and 0 <= i < total})
+
+    return {
+        "score": len(valid),
+        "total": total,
+        "data": {"known": valid}
+    }
+
 def grade_paper(content: dict, written: dict):
     questions = [q for section in content["sections"] for q in section["questions"]]
     answers = {

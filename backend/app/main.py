@@ -1,3 +1,4 @@
+import asyncio
 from pathlib import Path
 from uuid import UUID, uuid4
 from contextlib import asynccontextmanager
@@ -10,12 +11,15 @@ from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
 from app import config
-from app.security import require_key
+from app.access import current_user, is_guest, owned, quota_key
+from app.generation.errors import http_error
+from app.guests import purge_guests
+from app.quota import charge, refund, usage_info
 from app.db import Base, SessionLocal, engine, get_db, migrate
 from app.models import Document, Subject
 from app.serializers import document_to_dict
 from app.context import resolve_document_ids
-from app.routers import subjects, sessions, practice
+from app.routers import auth, subjects, sessions, practice
 # Import chroma_store before pdf_loader (pymupdf) so grpc/chromadb binds to
 # the environment's newer libstdc++.so.6 before pymupdf loads the system copy.
 from app.storage.chroma_store import (
@@ -28,10 +32,22 @@ from app.ingestion.chunker import split_pages
 from app.embeddings.embedder import embed_texts
 from app.generation.answer_generator import answer_question, study, Mode, Level
 
+def purge_expired():
+    with SessionLocal() as db:
+        purge_guests(db)
+
+async def purge_loop():
+    while True:
+        await asyncio.sleep(1800)
+        try:
+            await asyncio.to_thread(purge_expired)
+        except Exception:
+            pass
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(engine)
-    migrate(engine)
+    migrate(engine, config.DEFAULT_OWNER)
     with SessionLocal() as db:
         known = set(db.scalars(select(Document.id)))
         for item in list_documents():
@@ -40,10 +56,14 @@ async def lifespan(app: FastAPI):
                     id=item["document_id"],
                     filename=item["filename"],
                     pages=item["pages"],
-                    chunks=item["chunks"]
+                    chunks=item["chunks"],
+                    owner=config.DEFAULT_OWNER
                 ))
         db.commit()
+        purge_guests(db)
+    task = asyncio.create_task(purge_loop())
     yield
+    task.cancel()
 
 app = FastAPI(
     title="RAG-SLCM API",
@@ -52,7 +72,6 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-app.middleware("http")(require_key)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -65,6 +84,7 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
+app.include_router(auth.router)
 app.include_router(subjects.router)
 app.include_router(sessions.router)
 app.include_router(practice.router)
@@ -82,7 +102,13 @@ def processing(job: UUID):
 
 
 @app.get("/documents/{document_id}/pdf")
-def original(document_id: UUID):
+def original(
+    document_id: UUID,
+    db: Session = Depends(get_db),
+    user: str = Depends(current_user)
+):
+    if owned(db, Document, str(document_id), user) is None:
+        raise HTTPException(404, "Original PDF unavailable.")
     for path in UPLOAD_DIR.glob(f"{document_id}_*"):
         if path.suffix.lower() == ".pdf" and path.is_file() and not path.is_symlink():
             return FileResponse(path, media_type="application/pdf")
@@ -105,6 +131,14 @@ class DocumentUpdate(BaseModel):
 def root():
     return {"message": "Welcome to RAG-SLCM API"}
 
+@app.get("/me")
+def me(user: str = Depends(current_user)):
+    return {"user": user, "guest": is_guest(user)}
+
+@app.get("/usage")
+def usage(db: Session = Depends(get_db), key: str = Depends(quota_key)):
+    return usage_info(db, key)
+
 @app.get("/health")
 def health():
     return {"status": "healthy"}
@@ -114,7 +148,8 @@ def upload_document(
     file: UploadFile = File(...),
     document_type: str = Form("material"),
     job: UUID | None = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: str = Depends(current_user)
 ):
     raw_filename = (file.filename or "").replace("\\", "/")
     safe_filename = Path(raw_filename).name
@@ -126,6 +161,17 @@ def upload_document(
 
     if document_type not in DOCUMENT_TYPES:
         raise HTTPException(status_code=400, detail="Invalid document type.")
+
+    cap = config.GUEST_DOCS if is_guest(user) else config.MAX_DOCS
+    if db.scalar(select(func.count()).select_from(Document).where(Document.owner == user)) >= cap:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                f"Guests can keep {cap} documents. Create an account for more."
+                if is_guest(user)
+                else f"You can keep up to {cap} documents. Delete one to add another."
+            )
+        )
 
     document_id = str(uuid4())
     file_path = UPLOAD_DIR / f"{document_id}_{safe_filename}"
@@ -172,6 +218,7 @@ def upload_document(
         )
 
         db.add(Document(
+            owner=user,
             id=document_id,
             filename=safe_filename,
             pages=len(pages),
@@ -198,25 +245,22 @@ def upload_document(
     except Exception as error:
         if written:
             file_path.unlink(missing_ok=True)
-        raise HTTPException(
-            status_code=500,
-            detail=f"Document processing failed: {str(error)}"
-        )
+        raise http_error(error, "Document processing")
 
     finally:
         stages.pop(job, None)
 
 @app.get("/documents")
-def get_documents(db: Session = Depends(get_db)):
+def get_documents(db: Session = Depends(get_db), user: str = Depends(current_user)):
     """List all uploaded documents."""
-    rows = db.scalars(select(Document).order_by(func.lower(Document.filename)))
+    rows = db.scalars(select(Document).where(Document.owner == user).order_by(func.lower(Document.filename)))
     return {"documents": [document_to_dict(row) for row in rows]}
 
 @app.get("/documents/{document_id}")
-def get_document_details(document_id: str, db: Session = Depends(get_db)):
+def get_document_details(document_id: str, db: Session = Depends(get_db), user: str = Depends(current_user)):
     """Get details of one uploaded document."""
 
-    document = db.get(Document, document_id)
+    document = owned(db, Document, document_id, user)
 
     if document is None:
         raise HTTPException(
@@ -230,11 +274,12 @@ def get_document_details(document_id: str, db: Session = Depends(get_db)):
 def update_document(
     document_id: str,
     body: DocumentUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: str = Depends(current_user)
 ):
     """Move a document between subjects or change its type."""
 
-    document = db.get(Document, document_id)
+    document = owned(db, Document, document_id, user)
 
     if document is None:
         raise HTTPException(status_code=404, detail="Document not found.")
@@ -243,7 +288,7 @@ def update_document(
 
     if "subject_id" in changes:
         subject_id = changes["subject_id"]
-        if subject_id is not None and db.get(Subject, subject_id) is None:
+        if subject_id is not None and owned(db, Subject, subject_id, user) is None:
             raise HTTPException(status_code=404, detail="Subject not found.")
         document.subject_id = subject_id
 
@@ -257,10 +302,10 @@ def update_document(
     return document_to_dict(document)
 
 @app.delete("/documents/{document_id}")
-def remove_document(document_id: str, db: Session = Depends(get_db)):
+def remove_document(document_id: str, db: Session = Depends(get_db), user: str = Depends(current_user)):
     """Delete a document and its stored chunks."""
 
-    document = db.get(Document, document_id)
+    document = owned(db, Document, document_id, user)
 
     if document is None:
         raise HTTPException(
@@ -287,10 +332,10 @@ def remove_document(document_id: str, db: Session = Depends(get_db)):
     }
 
 @app.get("/documents/{document_id}/file")
-def get_document_file(document_id: str, db: Session = Depends(get_db)):
+def get_document_file(document_id: str, db: Session = Depends(get_db), user: str = Depends(current_user)):
     """Serve the original PDF for in-app reading."""
 
-    document = db.get(Document, document_id)
+    document = owned(db, Document, document_id, user)
 
     if document is None:
         raise HTTPException(
@@ -314,7 +359,12 @@ def get_document_file(document_id: str, db: Session = Depends(get_db)):
     )
 
 @app.post("/chat/ask")
-def ask_question(request: QuestionRequest, db: Session = Depends(get_db)):
+def ask_question(
+    request: QuestionRequest,
+    db: Session = Depends(get_db),
+    user: str = Depends(current_user),
+    key: str = Depends(quota_key)
+):
     question = request.question.strip()
 
     if not question:
@@ -323,7 +373,7 @@ def ask_question(request: QuestionRequest, db: Session = Depends(get_db)):
             detail="Question cannot be empty."
         )
 
-    if request.subject_id is not None and db.get(Subject, request.subject_id) is None:
+    if request.subject_id is not None and owned(db, Subject, request.subject_id, user) is None:
         raise HTTPException(
             status_code=404,
             detail="Subject not found."
@@ -332,9 +382,11 @@ def ask_question(request: QuestionRequest, db: Session = Depends(get_db)):
     document_ids = resolve_document_ids(
         db,
         subject_id=request.subject_id,
-        document_ids=request.document_ids
+        document_ids=request.document_ids,
+        owner=user
     )
 
+    charge(db, key)
     try:
         if request.mode:
             return study(question, document_ids, request.mode, request.level, request.history)
@@ -344,13 +396,18 @@ def ask_question(request: QuestionRequest, db: Session = Depends(get_db)):
         )
         return result
     except Exception as error:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Answer generation failed: {str(error)}"
-        )
+        refund(db, key)
+        raise http_error(error, "Answer generation")
 
 @app.put("/course-plans/{key}")
-def replace_plan(key: UUID, file: UploadFile = File(...)):
+def replace_plan(
+    key: UUID,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    user: str = Depends(current_user)
+):
+    if owned(db, Subject, str(key), user) is None:
+        raise HTTPException(404, "Subject not found.")
     if not (file.filename or "").lower().endswith(".pdf"):
         raise HTTPException(400, "Choose a PDF.")
     data = file.file.read(20 * 1024 * 1024 + 1)
@@ -375,7 +432,9 @@ def replace_plan(key: UUID, file: UploadFile = File(...)):
 
 
 @app.get("/course-plans/{key}")
-def read_plan(key: UUID):
+def read_plan(key: UUID, db: Session = Depends(get_db), user: str = Depends(current_user)):
+    if owned(db, Subject, str(key), user) is None:
+        raise HTTPException(404, "Subject not found.")
     path = UPLOAD_DIR / "plans" / f"{key}.pdf"
     if not path.is_file():
         raise HTTPException(404, "Plan unavailable.")
@@ -383,6 +442,8 @@ def read_plan(key: UUID):
 
 
 @app.delete("/course-plans/{key}")
-def delete_plan(key: UUID):
+def delete_plan(key: UUID, db: Session = Depends(get_db), user: str = Depends(current_user)):
+    if owned(db, Subject, str(key), user) is None:
+        raise HTTPException(404, "Subject not found.")
     (UPLOAD_DIR / "plans" / f"{key}.pdf").unlink(missing_ok=True)
     return {"deleted": True}

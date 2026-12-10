@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from sqlalchemy import ForeignKey, JSON
+from sqlalchemy import ForeignKey, JSON, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -16,6 +16,7 @@ class Subject(Base):
     __tablename__ = "subjects"
 
     id: Mapped[str] = mapped_column(primary_key=True, default=new_id)
+    owner: Mapped[str]
     name: Mapped[str]
     code: Mapped[str | None]
     description: Mapped[str | None]
@@ -25,6 +26,7 @@ class StudySession(Base):
     __tablename__ = "study_sessions"
 
     id: Mapped[str] = mapped_column(primary_key=True, default=new_id)
+    owner: Mapped[str]
     subject_id: Mapped[str | None] = mapped_column(ForeignKey("subjects.id"), index=True)
     title: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(default=now)
@@ -33,6 +35,7 @@ class Document(Base):
     __tablename__ = "documents"
 
     id: Mapped[str] = mapped_column(primary_key=True)
+    owner: Mapped[str]
     filename: Mapped[str]
     pages: Mapped[int]
     chunks: Mapped[int]
@@ -55,6 +58,7 @@ class Assessment(Base):
     __tablename__ = "assessments"
 
     id: Mapped[str] = mapped_column(primary_key=True, default=new_id)
+    owner: Mapped[str]
     kind: Mapped[str]
     title: Mapped[str]
     subject_id: Mapped[str | None] = mapped_column(ForeignKey("subjects.id"), index=True)
@@ -82,3 +86,30 @@ class PlanItem(Base):
     text: Mapped[str]
     done: Mapped[bool] = mapped_column(default=False)
     position: Mapped[int]
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String, unique=True, index=True)
+    password_hash: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
+class AuthToken(Base):
+    __tablename__ = "auth_tokens"
+
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    owner: Mapped[str] = mapped_column(index=True)
+    guest: Mapped[bool] = mapped_column(default=False)
+    expires_at: Mapped[datetime]
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
+class Usage(Base):
+    __tablename__ = "usage"
+
+    key: Mapped[str] = mapped_column(primary_key=True)
+    day: Mapped[str] = mapped_column(primary_key=True)
+    count: Mapped[int] = mapped_column(default=0)

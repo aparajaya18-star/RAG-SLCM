@@ -1,7 +1,9 @@
 import { Link, NavLink } from "react-router-dom";
 import { APP_NAME, TAGLINE } from "../brand";
 import Logo from "./Logo";
+import { getAccessKey, signOut } from "../api";
 import { useApp } from "../AppContext";
+import UsageGauge from "./UsageGauge";
 
 const links = [
     { to: "/", label: "Home", end: true },
@@ -12,7 +14,12 @@ const links = [
 ];
 
 function Sidebar() {
-    const { sessions } = useApp();
+    const { sessions, user, guest, usage } = useApp();
+
+    function leave() {
+        if (guest && !window.confirm("Ending the session deletes everything in it. Continue?")) return;
+        signOut();
+    }
 
     return (
         <aside className="sidebar">
@@ -53,6 +60,28 @@ function Sidebar() {
                     ))
                 )}
             </div>
+
+            {user && getAccessKey() && (
+                <div className="account">
+                    <p className="account-name">{guest ? "Guest session" : user}</p>
+                    {usage && <UsageGauge usage={usage} />}
+                    {guest && (
+                        <p className="account-note">
+                            Chats here are deleted after {usage?.guest_hours ?? 12} hours.
+                        </p>
+                    )}
+                    <div className="account-actions">
+                        {guest && (
+                            <button className="btn btn-primary btn-small" onClick={() => signOut("register")}>
+                                Create account
+                            </button>
+                        )}
+                        <button className="link-btn" onClick={leave}>
+                            {guest ? "End session" : "Sign out"}
+                        </button>
+                    </div>
+                </div>
+            )}
         </aside>
     );
 }

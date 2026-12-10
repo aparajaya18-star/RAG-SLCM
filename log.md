@@ -297,3 +297,17 @@ These entries cover the feature work referenced in the preceding workspace note.
 - **Why & Necessity:**
   - Allows the app to be deployed as a single service with a persistent volume, and keeps a public deployment from being open to anyone with the URL.
 - **Verification:** Backend tests passed (15). Frontend production build passed. The combined server was run locally with a password and a separate data folder: the app, deep links and health check loaded, the API returned 401 without the key and 200 with it, and all data was written to the data folder. The Docker image and the Railway deploy itself were not run.
+### 17. Accounts, guest mode, daily quota and retro redesign
+- **Timestamp:** 2026-12-10
+- **Impact Classification:** Feature, Security, Backend + Frontend
+- **Files Changed:** backend/app/{access,config,models,security,main,quota,guests}.py, backend/app/routers/{auth,sessions,practice}.py, backend/tests/{conftest,test_isolation,test_accounts}.py, backend/.env.example, frontend/package.json, package-lock.json, src/{api.js,App.jsx,AppProvider.jsx,main.jsx,App.css,index.css}, src/components/{Landing,Plate,UsageGauge,UsageNote,Sidebar,Logo,BookStack,QuizView}.jsx, src/pages/{Chat,Practice}.jsx, public/favicon.svg; Login.jsx removed
+- **What Changed:** Registration and login with scrypt-hashed passwords and hashed expiring tokens. Guest sessions that are wiped after 12 hours or on exit. Per-user daily AI quota of 50 with a warning at 45 and a hard block at 50, refunded on failure. Document caps. Landing, sign-in and register screens, usage gauge, and a full visual restyle with self-hosted fonts.
+- **Why & Necessity:** The app is public, so users need their own private accounts. Gemini spend needed a per-user cap.
+- **Verification:** 41 backend tests, including account, guest, quota and isolation cases. Frontend builds. Screens checked in a browser.
+### 18. Flashcards, revision sheets and Gemini error handling
+- **Timestamp:** 2026-12-10
+- **Impact Classification:** Feature, Reliability, Backend + Frontend
+- **Files Changed:** backend/app/generation/{core,errors,answer_generator,practice,grading}.py, backend/app/{main}.py, backend/app/routers/{practice,sessions}.py, backend/tests/{test_generation_errors,test_flashcards_revision,test_study}.py, backend/.env.example, frontend/src/components/{FlashcardsView,SheetView}.jsx, frontend/src/pages/{Practice,Assessment,SubjectDetail}.jsx, frontend/src/{api.js,utils.js,App.css}
+- **What Changed:** New flashcard and revision sheet generators with endpoints, a flip-card study view with progress saved as rounds, and a structured printable revision sheet. All Gemini calls now retry transient failures, fall back to a second model, and return a plain busy message instead of the raw error. Daily quota is refunded on failure.
+- **Why & Necessity:** Flashcards and revision sheets were removed from chat and needed their own home. A 503 from Gemini exposed raw API text to users.
+- **Verification:** 56 backend tests, including retry, fallback and refund cases. Frontend builds. Both viewers checked in a browser.

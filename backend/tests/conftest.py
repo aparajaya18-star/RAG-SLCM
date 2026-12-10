@@ -3,8 +3,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app import main
+from app import config, main
 from app.db import Base, get_db
+from app.security import limiter
 
 
 @pytest.fixture(autouse=True)
@@ -27,3 +28,9 @@ def isolated_db():
     main.app.dependency_overrides[get_db] = override
     yield
     main.app.dependency_overrides.pop(get_db, None)
+
+
+@pytest.fixture(autouse=True)
+def open_mode(monkeypatch):
+    monkeypatch.setattr(config, "AUTH_DISABLED", True)
+    limiter.reset()

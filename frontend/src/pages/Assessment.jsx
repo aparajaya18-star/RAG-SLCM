@@ -3,9 +3,11 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { deleteAssessment, errorMessage, getAssessment, moveAssessment } from "../api";
 import { useApp } from "../AppContext";
+import FlashcardsView from "../components/FlashcardsView";
 import PaperView from "../components/PaperView";
 import QuizView from "../components/QuizView";
-import { formatDate } from "../utils";
+import SheetView from "../components/SheetView";
+import { formatDate, KIND_NAMES } from "../utils";
 
 function Assessment() {
     const { assessmentId } = useParams();
@@ -56,7 +58,7 @@ function Assessment() {
                     <Link to="/practice" className="muted small no-print">← Practice</Link>
                     <h1>{assessment.title}</h1>
                     <p>
-                        {assessment.kind === "mcq" ? "MCQ quiz" : "Question paper"} · {formatDate(assessment.created_at)}
+                        {KIND_NAMES[assessment.kind] ?? "Practice set"} · {formatDate(assessment.created_at)}
                     </p>
                 </div>
                 <div className="toolbar no-print">
@@ -72,11 +74,14 @@ function Assessment() {
 
             {error && <p className="field-error">{error}</p>}
 
-            {assessment.kind === "mcq" ? (
+            {assessment.kind === "mcq" && (
                 <QuizView assessmentId={assessment.assessment_id} content={assessment.content} />
-            ) : (
-                <PaperView assessment={assessment} />
             )}
+            {assessment.kind === "paper" && <PaperView assessment={assessment} />}
+            {assessment.kind === "flashcards" && (
+                <FlashcardsView assessmentId={assessment.assessment_id} content={assessment.content} />
+            )}
+            {assessment.kind === "revision" && <SheetView content={assessment.content} />}
         </div>
     );
 }

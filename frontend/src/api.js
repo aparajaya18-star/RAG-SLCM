@@ -5,15 +5,17 @@ export const API_URL =
 
 export function getAccessKey() {
     try {
-        return localStorage.getItem("access_key") ?? "";
+        return localStorage.getItem("access_key") || sessionStorage.getItem("guest_key") || "";
     } catch {
         return "";
     }
 }
 
-export function setAccessKey(key) {
+export function setAccessKey(key, guest = false) {
     try {
-        localStorage.setItem("access_key", key);
+        localStorage.removeItem("access_key");
+        sessionStorage.removeItem("guest_key");
+        if (key) (guest ? sessionStorage : localStorage).setItem(guest ? "guest_key" : "access_key", key);
     } catch {
         return;
     }
@@ -33,6 +35,31 @@ api.interceptors.request.use((config) => {
     if (key) config.headers["X-Access-Key"] = key;
     return config;
 });
+
+const CHARGED = /\/(sessions\/[^/]+\/ask|chat\/ask|practice\/(mcq|paper|blueprint|flashcards|revision)|practice\/[^/]+\/attempts)$/;
+let chargedListener = null;
+
+export function onCharged(listener) {
+    chargedListener = listener;
+    return () => {
+        chargedListener = null;
+    };
+}
+
+function notifyCharged(config) {
+    if (config?.method === "post" && CHARGED.test(config.url ?? "")) chargedListener?.();
+}
+
+api.interceptors.response.use(
+    (response) => {
+        notifyCharged(response.config);
+        return response;
+    },
+    (error) => {
+        notifyCharged(error.config);
+        return Promise.reject(error);
+    }
+);
 
 const unwrap = (request) => request.then((response) => response.data);
 
@@ -70,6 +97,37 @@ export async function uploadDocument(file, documentType = "material", report) {
     }
 }
 
+export const getMe = () => unwrap(api.get("/me"));
+export const getUsage = () => unwrap(api.get("/usage"));
+export const getAuthConfig = () => unwrap(api.get("/auth/config"));
+
+export async function signIn(mode, username, password) {
+    const data = await unwrap(api.post(`/auth/${mode}`, { username, password }));
+    setAccessKey(data.token);
+    return data;
+}
+
+export async function startGuest() {
+    const data = await unwrap(api.post("/auth/guest"));
+    setAccessKey(data.token, true);
+    return data;
+}
+
+export async function signOut(next) {
+    try {
+        await api.post("/auth/logout");
+    } catch {
+        // The local session is cleared either way.
+    }
+    setAccessKey("");
+    try {
+        if (next) sessionStorage.setItem("landing_view", next);
+    } catch {
+        // The landing page falls back to its default view.
+    }
+    window.location.assign("/");
+}
+
 export const getDocuments = () =>
     unwrap(api.get("/documents")).then((data) => data.documents);
 export const deleteDocument = (id) => unwrap(api.delete(`/documents/${id}`));
@@ -95,6 +153,8 @@ export const askInSession = (id, question, documentIds, mode, level) =>
 
 export const createMcqs = (body) => unwrap(api.post("/practice/mcq", body));
 export const createPaper = (body) => unwrap(api.post("/practice/paper", body));
+export const createFlashcards = (body) => unwrap(api.post("/practice/flashcards", body));
+export const createRevision = (body) => unwrap(api.post("/practice/revision", body));
 export const getAssessments = (params = {}) =>
     unwrap(api.get("/practice", { params })).then((data) => data.assessments);
 export const getAssessment = (id) => unwrap(api.get(`/practice/${id}`));

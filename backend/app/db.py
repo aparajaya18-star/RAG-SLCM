@@ -21,11 +21,25 @@ def get_db():
     finally:
         db.close()
 
-def migrate(engine):
-    columns = {column["name"] for column in inspect(engine).get_columns("documents")}
+OWNED_TABLES = ("subjects", "study_sessions", "documents", "assessments")
 
-    if "document_type" not in columns:
-        with engine.begin() as connection:
+def migrate(engine, default_owner: str = "local"):
+    inspector = inspect(engine)
+    columns = {
+        table: {column["name"] for column in inspector.get_columns(table)}
+        for table in OWNED_TABLES
+    }
+
+    with engine.begin() as connection:
+        if "document_type" not in columns["documents"]:
             connection.execute(text(
                 "ALTER TABLE documents ADD COLUMN document_type VARCHAR NOT NULL DEFAULT 'material'"
             ))
+
+        for table in OWNED_TABLES:
+            if "owner" not in columns[table]:
+                connection.execute(text(f"ALTER TABLE {table} ADD COLUMN owner VARCHAR"))
+            connection.execute(
+                text(f"UPDATE {table} SET owner = :owner WHERE owner IS NULL"),
+                {"owner": default_owner}
+            )
