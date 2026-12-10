@@ -5,7 +5,8 @@ from pydantic import BaseModel
 from sqlalchemy import select, update, delete, func
 from sqlalchemy.orm import Session
 
-from app.access import current_user, owned
+from app.access import current_user, owned, quota_key
+from app.quota import charge, refund
 from app.db import get_db
 from app.models import StudySession, ChatMessage, Document, Subject, Assessment
 from app.context import resolve_document_ids
@@ -130,7 +131,13 @@ def delete_session(session_id: str, db: Session = Depends(get_db), user: str = D
     return {"message": "Session deleted.", "session_id": session_id}
 
 @router.post("/{session_id}/ask")
-def ask_in_session(session_id: str, body: SessionQuestion, db: Session = Depends(get_db), user: str = Depends(current_user)):
+def ask_in_session(
+    session_id: str,
+    body: SessionQuestion,
+    db: Session = Depends(get_db),
+    user: str = Depends(current_user),
+    key: str = Depends(quota_key)
+):
     session = get_session_or_404(db, session_id, user)
     question = body.question.strip()
 
@@ -152,6 +159,7 @@ def ask_in_session(session_id: str, body: SessionQuestion, db: Session = Depends
     )
     history = [{"role": m.role, "content": m.content} for m in reversed(list(previous))]
 
+    charge(db, key)
     try:
         if body.mode:
             studied = study(
@@ -172,6 +180,7 @@ def ask_in_session(session_id: str, body: SessionQuestion, db: Session = Depends
                 history=history
             )
     except Exception as error:
+        refund(db, key)
         raise HTTPException(
             status_code=500,
             detail=f"Answer generation failed: {str(error)}"

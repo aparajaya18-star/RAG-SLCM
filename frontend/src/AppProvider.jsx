@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { getDocuments, getMe, getSessions, getSubjects } from "./api";
+import { getDocuments, getMe, getSessions, getSubjects, getUsage, onCharged } from "./api";
 import { AppContext } from "./AppContext";
 
 function AppProvider({ children }) {
@@ -11,6 +11,8 @@ function AppProvider({ children }) {
     const [error, setError] = useState("");
     const [locked, setLocked] = useState(false);
     const [user, setUser] = useState("");
+    const [guest, setGuest] = useState(false);
+    const [usage, setUsage] = useState(null);
 
     const refreshDocuments = useCallback(
         async () => setDocuments(await getDocuments()),
@@ -27,13 +29,25 @@ function AppProvider({ children }) {
         []
     );
 
-        const load = useCallback(async () => {
+    const refreshUsage = useCallback(async () => {
+        try {
+            setUsage(await getUsage());
+        } catch {
+            return;
+        }
+    }, []);
+
+    const load = useCallback(async () => {
         try {
             await Promise.all([
                 refreshDocuments(),
                 refreshSessions(),
                 refreshSubjects(),
-                getMe().then((me) => setUser(me.user)),
+                getMe().then((me) => {
+                    setUser(me.user);
+                    setGuest(me.guest);
+                }),
+                refreshUsage(),
             ]);
             setLocked(false);
             setError("");
@@ -45,11 +59,13 @@ function AppProvider({ children }) {
         } finally {
             setLoading(false);
         }
-    }, [refreshDocuments, refreshSessions, refreshSubjects]);
+    }, [refreshDocuments, refreshSessions, refreshSubjects, refreshUsage]);
 
     useEffect(() => {
         load();
     }, [load]);
+
+    useEffect(() => onCharged(refreshUsage), [refreshUsage]);
 
     return (
         <AppContext.Provider
@@ -62,6 +78,9 @@ function AppProvider({ children }) {
                 setError,
                 locked,
                 user,
+                guest,
+                usage,
+                refreshUsage,
                 reload: load,
                 refreshDocuments,
                 refreshSessions,

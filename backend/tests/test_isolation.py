@@ -42,7 +42,7 @@ def test_key_required_and_health_open():
         assert c.get("/documents", headers=A).status_code == 200
         assert c.get("/documents?key=key-b").status_code == 200
         assert c.get("/health").status_code == 200
-        assert c.get("/me", headers=B).json() == {"user": "bob"}
+        assert c.get("/me", headers=B).json() == {"user": "bob", "guest": False}
 
 
 def test_subjects_and_plans_are_private():

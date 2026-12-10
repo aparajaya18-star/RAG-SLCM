@@ -6,7 +6,8 @@ from sqlalchemy import select, delete
 from sqlalchemy.orm import Session
 
 from app import config
-from app.access import current_user, owned
+from app.access import current_user, owned, quota_key
+from app.quota import charge, refund
 from app.db import get_db
 from app.models import Assessment, Attempt, Document, StudySession, Subject
 from app.context import resolve_document_ids
@@ -134,12 +135,14 @@ def save_assessment(db: Session, user, kind, title, subject_id, session_id, conf
     return assessment_to_dict(assessment)
 
 @router.post("/mcq")
-def create_mcqs(body: MCQRequest, db: Session = Depends(get_db), user: str = Depends(current_user)):
+def create_mcqs(body: MCQRequest, db: Session = Depends(get_db), user: str = Depends(current_user), key: str = Depends(quota_key)):
     subject_id, chunks = prepare_material(db, body, limit=20, user=user)
 
+    charge(db, key)
     try:
         content = generate_mcqs(chunks, body.count, body.difficulty, body.topic)
     except Exception as error:
+        refund(db, key)
         raise HTTPException(status_code=500, detail=f"MCQ generation failed: {str(error)}")
 
     config = {"count": body.count, "difficulty": body.difficulty, "topic": body.topic}
@@ -147,7 +150,7 @@ def create_mcqs(body: MCQRequest, db: Session = Depends(get_db), user: str = Dep
     return save_assessment(db, user, "mcq", title, subject_id, body.session_id, config, content)
 
 @router.post("/blueprint")
-def read_blueprint(body: BlueprintRequest, db: Session = Depends(get_db), user: str = Depends(current_user)):
+def read_blueprint(body: BlueprintRequest, db: Session = Depends(get_db), user: str = Depends(current_user), key: str = Depends(quota_key)):
     text = read_pyq_text(db, body.document_ids, limit=10000, user=user)
 
     if not text:
@@ -156,15 +159,18 @@ def read_blueprint(body: BlueprintRequest, db: Session = Depends(get_db), user: 
             detail="No readable past papers found. Mark documents as past papers first."
         )
 
+    charge(db, key)
     try:
         return extract_blueprint(text)
     except ValueError as error:
+        refund(db, key)
         raise HTTPException(status_code=422, detail=str(error))
     except Exception as error:
+        refund(db, key)
         raise HTTPException(status_code=500, detail=f"Could not read the past papers: {str(error)}")
 
 @router.post("/paper")
-def create_paper(body: PaperRequest, db: Session = Depends(get_db), user: str = Depends(current_user)):
+def create_paper(body: PaperRequest, db: Session = Depends(get_db), user: str = Depends(current_user), key: str = Depends(quota_key)):
     subject_id, chunks = prepare_material(db, body, limit=25, user=user)
 
     style = None
@@ -185,9 +191,11 @@ def create_paper(body: PaperRequest, db: Session = Depends(get_db), user: str = 
     )
     label = EXAM_LABELS[body.exam_type]
 
+    charge(db, key)
     try:
         content = generate_paper(chunks, label, body.difficulty, sections, style)
     except Exception as error:
+        refund(db, key)
         raise HTTPException(status_code=500, detail=f"Paper generation failed: {str(error)}")
 
     config = {
@@ -251,10 +259,14 @@ def get_assessment(assessment_id: str, db: Session = Depends(get_db), user: str 
     return assessment_to_dict(assessment)
 
 @router.post("/{assessment_id}/attempts")
-def submit_attempt(assessment_id: str, body: AttemptCreate, db: Session = Depends(get_db), user: str = Depends(current_user)):
+def submit_attempt(assessment_id: str, body: AttemptCreate, db: Session = Depends(get_db), user: str = Depends(current_user), key: str = Depends(quota_key)):
     assessment = owned(db, Assessment, assessment_id, user)
     if assessment is None:
         raise HTTPException(status_code=404, detail="Assessment not found.")
+
+    graded_by_ai = assessment.kind != "mcq"
+    if graded_by_ai:
+        charge(db, key)
 
     try:
         if assessment.kind == "mcq":
@@ -262,8 +274,12 @@ def submit_attempt(assessment_id: str, body: AttemptCreate, db: Session = Depend
         else:
             result = grade_paper(assessment.content, body.written or {})
     except ValueError as error:
+        if graded_by_ai:
+            refund(db, key)
         raise HTTPException(status_code=400, detail=str(error))
     except Exception as error:
+        if graded_by_ai:
+            refund(db, key)
         raise HTTPException(status_code=500, detail=f"Marking failed: {str(error)}")
 
     attempt = Attempt(

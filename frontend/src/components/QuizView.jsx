@@ -78,7 +78,7 @@ function QuizView({ assessmentId, content }) {
                                         disabled={submitted}
                                         onChange={() => setAnswers({ ...answers, [i]: j })}
                                     />
-                                    <span className="letter">{String.fromCharCode(65 + j)}.</span>
+                                    <span className="letter">{String.fromCharCode(65 + j)}</span>
                                     <span>{option}</span>
                                 </label>
                             );

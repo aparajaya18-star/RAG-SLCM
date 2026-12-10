@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { createMcqs, createPaper, errorMessage, getAssessments, readBlueprint } from "../api";
 import { useApp } from "../AppContext";
+import UsageNote from "../components/UsageNote";
 import { formatDate } from "../utils";
 
 const DEFAULT_SECTIONS = [
@@ -41,7 +42,7 @@ function DocPicker({ docs, selectedIds, onToggle, empty }) {
 function Practice() {
     const location = useLocation();
     const navigate = useNavigate();
-    const { documents, subjects } = useApp();
+    const { documents, subjects, usage } = useApp();
 
     const [kind, setKind] = useState("mcq");
     const [subjectId, setSubjectId] = useState(location.state?.subjectId ?? "");
@@ -317,8 +318,9 @@ function Practice() {
                 )}
 
                 {error && <p className="field-error">{error}</p>}
+                <UsageNote />
 
-                <button className="btn btn-primary" type="submit" disabled={generating}>
+                <button className="btn btn-primary" type="submit" disabled={generating || usage?.remaining === 0}>
                     {generating
                         ? "Generating... this can take a minute"
                         : kind === "mcq"

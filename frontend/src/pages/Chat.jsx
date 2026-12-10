@@ -15,6 +15,7 @@ import {
 import { useApp } from "../AppContext";
 import Sources from "../components/Sources";
 import UploadBox from "../components/UploadBox";
+import UsageNote from "../components/UsageNote";
 
 const MODES = [
     ["", "General"],
@@ -27,7 +28,7 @@ function Chat() {
     const { sessionId } = useParams();
     const location = useLocation();
     const navigate = useNavigate();
-    const { documents, sessions, subjects, refreshSessions, refreshDocuments } = useApp();
+    const { documents, sessions, subjects, usage, refreshSessions, refreshDocuments } = useApp();
 
     const [messages, setMessages] = useState([]);
     const [question, setQuestion] = useState("");
@@ -51,6 +52,7 @@ function Chat() {
     const defaults = subjectId ? available : available.filter((doc) => !doc.subject_id);
     const activeIds = selectedIds ?? defaults.map((doc) => doc.document_id);
     const title = currentSession?.title ?? "New chat";
+    const outOfMessages = usage?.remaining === 0;
 
     useEffect(() => {
         if (!sessionId) {
@@ -106,7 +108,7 @@ function Chat() {
         event.preventDefault();
 
         const text = question.trim();
-        if (!text || asking) return;
+        if (!text || asking || outOfMessages) return;
 
         if (activeIds.length === 0) {
             setError("Select at least one document first.");
@@ -213,6 +215,7 @@ function Chat() {
 
                 <form className="composer" onSubmit={handleSend}>
                     {error && <p className="field-error">{error}</p>}
+                    <UsageNote />
                     <div className="composer-options">
                         <select className="select" value={mode} onChange={(event) => setMode(event.target.value)} disabled={asking}>
                             {MODES.map(([value, label]) => (
@@ -241,7 +244,7 @@ function Chat() {
                         <button
                             className="btn btn-primary"
                             type="submit"
-                            disabled={asking || !question.trim()}
+                            disabled={asking || outOfMessages || !question.trim()}
                         >
                             Send
                         </button>

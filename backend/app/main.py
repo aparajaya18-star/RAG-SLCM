@@ -1,3 +1,4 @@
+import asyncio
 from pathlib import Path
 from uuid import UUID, uuid4
 from contextlib import asynccontextmanager
@@ -10,13 +11,14 @@ from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
 from app import config
-from app.access import current_user, owned
-from app.security import require_key
+from app.access import current_user, is_guest, owned, quota_key
+from app.guests import purge_guests
+from app.quota import charge, refund, usage_info
 from app.db import Base, SessionLocal, engine, get_db, migrate
 from app.models import Document, Subject
 from app.serializers import document_to_dict
 from app.context import resolve_document_ids
-from app.routers import subjects, sessions, practice
+from app.routers import auth, subjects, sessions, practice
 # Import chroma_store before pdf_loader (pymupdf) so grpc/chromadb binds to
 # the environment's newer libstdc++.so.6 before pymupdf loads the system copy.
 from app.storage.chroma_store import (
@@ -28,6 +30,18 @@ from app.ingestion.pdf_loader import PDFProcessingError, load_pdf
 from app.ingestion.chunker import split_pages
 from app.embeddings.embedder import embed_texts
 from app.generation.answer_generator import answer_question, study, Mode, Level
+
+def purge_expired():
+    with SessionLocal() as db:
+        purge_guests(db)
+
+async def purge_loop():
+    while True:
+        await asyncio.sleep(1800)
+        try:
+            await asyncio.to_thread(purge_expired)
+        except Exception:
+            pass
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -45,7 +59,10 @@ async def lifespan(app: FastAPI):
                     owner=config.DEFAULT_OWNER
                 ))
         db.commit()
+        purge_guests(db)
+    task = asyncio.create_task(purge_loop())
     yield
+    task.cancel()
 
 app = FastAPI(
     title="RAG-SLCM API",
@@ -54,7 +71,6 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-app.middleware("http")(require_key)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -67,6 +83,7 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
+app.include_router(auth.router)
 app.include_router(subjects.router)
 app.include_router(sessions.router)
 app.include_router(practice.router)
@@ -115,7 +132,11 @@ def root():
 
 @app.get("/me")
 def me(user: str = Depends(current_user)):
-    return {"user": user}
+    return {"user": user, "guest": is_guest(user)}
+
+@app.get("/usage")
+def usage(db: Session = Depends(get_db), key: str = Depends(quota_key)):
+    return usage_info(db, key)
 
 @app.get("/health")
 def health():
@@ -139,6 +160,17 @@ def upload_document(
 
     if document_type not in DOCUMENT_TYPES:
         raise HTTPException(status_code=400, detail="Invalid document type.")
+
+    cap = config.GUEST_DOCS if is_guest(user) else config.MAX_DOCS
+    if db.scalar(select(func.count()).select_from(Document).where(Document.owner == user)) >= cap:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                f"Guests can keep {cap} documents. Create an account for more."
+                if is_guest(user)
+                else f"You can keep up to {cap} documents. Delete one to add another."
+            )
+        )
 
     document_id = str(uuid4())
     file_path = UPLOAD_DIR / f"{document_id}_{safe_filename}"
@@ -329,7 +361,12 @@ def get_document_file(document_id: str, db: Session = Depends(get_db), user: str
     )
 
 @app.post("/chat/ask")
-def ask_question(request: QuestionRequest, db: Session = Depends(get_db), user: str = Depends(current_user)):
+def ask_question(
+    request: QuestionRequest,
+    db: Session = Depends(get_db),
+    user: str = Depends(current_user),
+    key: str = Depends(quota_key)
+):
     question = request.question.strip()
 
     if not question:
@@ -351,6 +388,7 @@ def ask_question(request: QuestionRequest, db: Session = Depends(get_db), user: 
         owner=user
     )
 
+    charge(db, key)
     try:
         if request.mode:
             return study(question, document_ids, request.mode, request.level, request.history)
@@ -360,6 +398,7 @@ def ask_question(request: QuestionRequest, db: Session = Depends(get_db), user: 
         )
         return result
     except Exception as error:
+        refund(db, key)
         raise HTTPException(
             status_code=500,
             detail=f"Answer generation failed: {str(error)}"

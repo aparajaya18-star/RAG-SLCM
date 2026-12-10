@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { useApp } from "./AppContext";
-import Login from "./components/Login";
+import Landing from "./components/Landing";
 import Sidebar from "./components/Sidebar";
 import Home from "./pages/Home";
 import Chat from "./pages/Chat";
@@ -15,9 +15,10 @@ import Assessment from "./pages/Assessment";
 import "./App.css";
 
 function App() {
-    const { error, setError, locked, reload } = useApp();
+    const { error, setError, locked, loading } = useApp();
 
-    if (locked) return <Login onSubmit={reload} />;
+    if (loading) return <div className="splash">Loading</div>;
+    if (locked) return <Landing />;
 
     return (
         <div className="app">
@@ -26,7 +27,7 @@ function App() {
                 {error && (
                     <div className="banner">
                         <span>{error}</span>
-                        <button onClick={() => setError("")}>×</button>
+                        <button onClick={() => setError("")}>Dismiss</button>
                     </div>
                 )}
                 <Routes>

@@ -25,3 +25,12 @@ if APP_PASSWORD and not USERS:
     USERS = {APP_PASSWORD: "owner"}
 
 DEFAULT_OWNER = next(iter(USERS.values()), "local")
+
+AUTH_DISABLED = os.getenv("AUTH_DISABLED") == "1"
+DAILY_LIMIT = int(os.getenv("DAILY_LIMIT", "50"))
+WARN_AT = int(os.getenv("WARN_AT", "45"))
+GUEST_LIMIT = int(os.getenv("GUEST_LIMIT", "10"))
+GUEST_HOURS = int(os.getenv("GUEST_HOURS", "12"))
+TOKEN_DAYS = int(os.getenv("TOKEN_DAYS", "30"))
+MAX_DOCS = int(os.getenv("MAX_DOCS", "30"))
+GUEST_DOCS = int(os.getenv("GUEST_DOCS", "3"))
