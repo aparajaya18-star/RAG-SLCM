@@ -4,6 +4,10 @@ OffBook is an AI study assistant. Upload your lecture notes, slides and past pap
 
 Live demo: https://rag-slcm-production-a6e2f52a.up.railway.app/
 
+## Preview
+
+![OffBook landing page](docs/landing.png)
+
 ## Features
 
 **Study from your own material**
