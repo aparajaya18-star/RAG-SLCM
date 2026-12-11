@@ -19,6 +19,7 @@ export const KIND_NAMES = {
     paper: "Question paper",
     flashcards: "Flashcards",
     revision: "Revision sheet",
+    map: "Concept map",
 };
 
-export const KIND_TAGS = { mcq: "MCQ", paper: "Paper", flashcards: "Cards", revision: "Sheet" };
+export const KIND_TAGS = { mcq: "MCQ", paper: "Paper", flashcards: "Cards", revision: "Sheet", map: "Map" };

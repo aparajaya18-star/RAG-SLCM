@@ -293,11 +293,35 @@ a.list-item:hover { border-left-color: var(--orange); background: #fffaf0; }
 .sheet-warn { padding: 12px 14px; background: var(--orange-wash); border-top: 0; border-left: 4px solid var(--orange); }
 .sheet-check { padding: 18px 22px; background: var(--mustard-wash); border: 2px dashed var(--ink); break-inside: avoid; }
 
+.map-view { display: flex; flex-direction: column; gap: 14px; }
+.map-scroll { overflow: auto; padding: 8px; background: var(--card); border: 2px solid var(--ink); background-image: radial-gradient(var(--rule) 1px, transparent 1px); background-size: 22px 22px; }
+.map-svg { display: block; height: auto; margin: 0 auto; font-family: var(--mono); }
+.map-arrowhead { fill: var(--ink); }
+.map-edge path { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.map-edge rect { fill: var(--card); }
+.map-edge text { font-size: 11px; fill: var(--ink-soft); }
+.map-edge.cross path { stroke: var(--teal); stroke-dasharray: 7 5; }
+.map-edge.cross .map-arrowhead, .map-edge.cross text { fill: var(--teal); }
+.map-edge.lit path { stroke-width: 2.6; }
+.map-edge.dim, .map-node.dim { opacity: 0.22; }
+.map-node { cursor: pointer; outline: none; }
+.map-node .shadow { fill: var(--ink); }
+.map-node .body { fill: var(--card); stroke: var(--ink); stroke-width: 2; }
+.map-node.branch .body { fill: var(--mustard-wash); }
+.map-node.root .body { fill: var(--ink); }
+.map-node text { font-size: 13px; fill: var(--ink); }
+.map-node.root text { fill: var(--paper); }
+.map-node:hover .body, .map-node:focus-visible .body, .map-node.selected .body { stroke: var(--orange); stroke-width: 3; }
+.map-detail h2 { margin: 0 0 6px; font-size: 18px; }
+.map-detail p { margin: 6px 0; }
+
 @media (prefers-reduced-motion: reduce) {
     .flip-inner { transition: none; }
 }
 @media print {
     body { background: #fff; }
+    .map-scroll { overflow: visible; background-image: none; }
+    .map-svg { width: 100% !important; max-width: 100% !important; }
     .sidebar, .no-print { display: none !important; }
     .app { display: block; height: auto; }
     .main { overflow: visible; }

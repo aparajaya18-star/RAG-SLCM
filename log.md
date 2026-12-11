@@ -339,3 +339,10 @@ These entries cover the feature work referenced in the preceding workspace note.
 - **What Changed:** Socratic turns are no longer rejected when the model's supporting quote differs slightly from the passage; quotes are compared loosely and fall back to the passage itself. The mode now explains the answer when the student says they are unsure or misses twice in a row, using a hidden counter stored with the message.
 - **Why & Necessity:** Correct answers were sometimes met with "not enough evidence", and a stuck student got more questions instead of an explanation.
 - **Verification:** 79 backend tests including miss counting, forced explanation and quote matching cases. Frontend builds.
+### 23. Concept maps
+- **Timestamp:** 2026-12-11
+- **Impact Classification:** Feature, Backend + Frontend
+- **Files Changed:** backend/app/generation/practice.py, backend/app/routers/practice.py, backend/tests/test_concept_map.py, frontend/src/{mapLayout.js,api.js,utils.js,App.css}, frontend/src/components/ConceptMapView.jsx, frontend/src/pages/{Practice,Assessment}.jsx
+- **What Changed:** New concept map option in Practice. The model returns a validated graph of concepts and labelled links, and the browser draws it as an SVG with a layered left-to-right layout, curved links, dashed arcs for cross-links, zoom, print and a detail panel with page links. Maps are saved with other practice sets and count as one daily message.
+- **Why & Necessity:** Concept maps help revision, and drawing the graph in the browser keeps them free to run, with no image generation.
+- **Verification:** 87 backend tests including graph clean-up, quota and refund cases. Frontend builds. Layout checked in a browser with 12 and 24 concept maps and at phone width.

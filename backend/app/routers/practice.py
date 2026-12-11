@@ -20,7 +20,8 @@ from app.generation.practice import (
     default_sections,
     extract_blueprint,
     generate_flashcards,
-    generate_revision_sheet
+    generate_revision_sheet,
+    generate_concept_map
 )
 from app.generation.grading import score_mcq, score_cards, grade_paper
 from app.serializers import assessment_to_dict, attempt_to_dict
@@ -53,6 +54,9 @@ class FlashcardRequest(Scope):
 
 class RevisionRequest(Scope):
     pass
+
+class MapRequest(Scope):
+    count: int = Field(default=14, ge=6, le=25)
 
 class SectionSpec(BaseModel):
     title: str
@@ -190,6 +194,21 @@ def create_revision_sheet(body: RevisionRequest, db: Session = Depends(get_db), 
     title = content["title"] if not body.topic else f"Revision: {body.topic}"
     return save_assessment(db, user, "revision", title, subject_id, body.session_id, config, content)
 
+@router.post("/map")
+def create_concept_map(body: MapRequest, db: Session = Depends(get_db), user: str = Depends(current_user), key: str = Depends(quota_key)):
+    subject_id, chunks = prepare_material(db, body, limit=24, user=user)
+
+    charge(db, key)
+    try:
+        content = generate_concept_map(chunks, body.count, body.topic)
+    except Exception as error:
+        refund(db, key)
+        raise http_error(error, "Concept map generation")
+
+    config = {"count": body.count, "topic": body.topic}
+    title = f"Map: {body.topic}" if body.topic else content["title"]
+    return save_assessment(db, user, "map", title, subject_id, body.session_id, config, content)
+
 @router.post("/blueprint")
 def read_blueprint(body: BlueprintRequest, db: Session = Depends(get_db), user: str = Depends(current_user), key: str = Depends(quota_key)):
     text = read_pyq_text(db, body.document_ids, limit=10000, user=user)
@@ -305,8 +324,8 @@ def submit_attempt(assessment_id: str, body: AttemptCreate, db: Session = Depend
     if assessment is None:
         raise HTTPException(status_code=404, detail="Assessment not found.")
 
-    if assessment.kind == "revision":
-        raise HTTPException(status_code=400, detail="Revision sheets have no attempts.")
+    if assessment.kind in ("revision", "map"):
+        raise HTTPException(status_code=400, detail="This kind of practice set has no attempts.")
 
     graded_by_ai = assessment.kind == "paper"
     if graded_by_ai:

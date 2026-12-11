@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { createFlashcards, createMcqs, createPaper, createRevision, errorMessage, getAssessments, readBlueprint } from "../api";
+import { createConceptMap, createFlashcards, createMcqs, createPaper, createRevision, errorMessage, getAssessments, readBlueprint } from "../api";
 import { useApp } from "../AppContext";
 import UsageNote from "../components/UsageNote";
 import { formatDate, KIND_TAGS } from "../utils";
@@ -52,6 +52,7 @@ function Practice() {
     const [difficulty, setDifficulty] = useState("medium");
     const [count, setCount] = useState(10);
     const [cardCount, setCardCount] = useState(15);
+    const [mapSize, setMapSize] = useState(14);
     const [examType, setExamType] = useState("mid_semester");
     const [totalMarks, setTotalMarks] = useState(50);
     const [duration, setDuration] = useState(90);
@@ -141,7 +142,9 @@ function Practice() {
                       ? await createFlashcards({ ...scope, count: clamp(cardCount, 5, 40), difficulty })
                       : kind === "revision"
                         ? await createRevision(scope)
-                        : await createPaper({
+                        : kind === "map"
+                          ? await createConceptMap({ ...scope, count: clamp(mapSize, 6, 25) })
+                          : await createPaper({
                           ...scope,
                           exam_type: examType,
                           total_marks: clamp(custom ? customTotal : totalMarks, 20, 200),
@@ -161,7 +164,7 @@ function Practice() {
         <div className="page">
             <header className="page-header">
                 <h1>Practice</h1>
-                <p>Generate a quiz, a question paper, flashcards or a revision sheet from your own material.</p>
+                <p>Generate a quiz, a question paper, flashcards, a revision sheet or a concept map from your own material.</p>
             </header>
 
             <form className="card form" onSubmit={handleGenerate}>
@@ -177,6 +180,9 @@ function Practice() {
                     </button>
                     <button type="button" className={kind === "revision" ? "active" : ""} onClick={() => setKind("revision")}>
                         Revision sheet
+                    </button>
+                    <button type="button" className={kind === "map" ? "active" : ""} onClick={() => setKind("map")}>
+                        Concept map
                     </button>
                 </div>
 
@@ -211,7 +217,7 @@ function Practice() {
                         <span>Topic (optional)</span>
                         <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Leave empty to cover everything" />
                     </label>
-                    {kind !== "revision" && (
+                    {kind !== "revision" && kind !== "map" && (
                         <label className="field">
                             <span>Difficulty</span>
                             <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
@@ -233,6 +239,11 @@ function Practice() {
                             value={kind === "mcq" ? count : cardCount}
                             onChange={(e) => (kind === "mcq" ? setCount : setCardCount)(e.target.value)}
                         />
+                    </label>
+                ) : kind === "map" ? (
+                    <label className="field">
+                        <span>Number of concepts (6-25)</span>
+                        <input type="number" min={6} max={25} value={mapSize} onChange={(e) => setMapSize(e.target.value)} />
                     </label>
                 ) : kind === "paper" ? (
                     <>
@@ -347,6 +358,7 @@ function Practice() {
                               paper: "Generate paper",
                               flashcards: "Generate flashcards",
                               revision: "Generate revision sheet",
+                              map: "Generate concept map",
                           }[kind]}
                 </button>
             </form>

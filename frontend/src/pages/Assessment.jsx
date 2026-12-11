@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { deleteAssessment, errorMessage, getAssessment, moveAssessment } from "../api";
 import { useApp } from "../AppContext";
+import ConceptMapView from "../components/ConceptMapView";
 import FlashcardsView from "../components/FlashcardsView";
 import PaperView from "../components/PaperView";
 import QuizView from "../components/QuizView";
@@ -82,6 +83,7 @@ function Assessment() {
                 <FlashcardsView assessmentId={assessment.assessment_id} content={assessment.content} />
             )}
             {assessment.kind === "revision" && <SheetView content={assessment.content} />}
+            {assessment.kind === "map" && <ConceptMapView content={assessment.content} />}
         </div>
     );
 }
