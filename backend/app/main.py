@@ -30,6 +30,7 @@ from app.storage.chroma_store import (
 from app.ingestion.pdf_loader import PDFProcessingError, load_pdf
 from app.ingestion.chunker import split_pages
 from app.ingestion.plan import plan_lines
+from app.generation.plan_topics import extract_topics
 from app.embeddings.embedder import embed_texts
 from app.generation.answer_generator import answer_question, study, Mode, Level
 
@@ -422,7 +423,13 @@ def replace_plan(
         if b"%PDF-" not in data[:1024]:
             raise HTTPException(422, "Invalid PDF.")
         pages = load_pdf(str(temp))
-        lines = plan_lines([page["text"] for page in pages])
+        texts = [page["text"] for page in pages]
+        try:
+            lines = extract_topics("\n".join(texts))
+        except Exception:
+            lines = []
+        if not lines:
+            lines = plan_lines(texts)
         temp.replace(directory / f"{key}.pdf")
         return {"lines": lines}
     except PDFProcessingError as exc:

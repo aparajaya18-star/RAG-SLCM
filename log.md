@@ -318,3 +318,10 @@ These entries cover the feature work referenced in the preceding workspace note.
 - **What Changed:** Maths and scientific expressions now render with KaTeX in chat, quizzes, papers, flashcards and revision sheets, and the prompts ask for LaTeX. Course plan extraction now drops page numbers, repeated headers and footers, generic headings and course metadata, and joins wrapped lines.
 - **Why & Necessity:** Expressions showed as raw text such as $\eta$, and uploaded course plans filled the checklist with page numbers and headings.
 - **Verification:** 60 backend tests including new filter and prompt tests. Frontend builds. KaTeX output checked for inline, display and invalid LaTeX.
+### 20. Course plan topic extraction and per-topic removal
+- **Timestamp:** 2026-12-11
+- **Impact Classification:** Fix, Backend + Frontend
+- **Files Changed:** backend/app/generation/plan_topics.py, backend/app/ingestion/plan.py, backend/app/main.py, backend/app/routers/subjects.py, backend/tests/test_course_plan_filter.py, frontend/src/{api.js,App.css}, frontend/src/components/CoursePlan.jsx
+- **What Changed:** Uploaded course plans are now read by the model, which returns only study topics, checked against the PDF text. The rule-based filter is the fallback and now reads only the lesson plan and self-directed learning sections. Each topic can be removed individually.
+- **Why & Necessity:** Real syllabus PDFs mix headings, assessment tables, faculty initials and book lists with the topics, so rules alone left junk in the checklist.
+- **Verification:** 64 backend tests including new extraction, fallback and delete cases. Frontend builds.

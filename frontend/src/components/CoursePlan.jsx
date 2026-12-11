@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import {
+    deletePlanItem,
     deleteSubjectPlan,
     errorMessage,
     getPlan,
@@ -58,6 +59,17 @@ function CoursePlan({ subjectId }) {
         }
     }
 
+    async function removeItem(item) {
+        setPlan((current) => ({ ...current, items: current.items.filter((entry) => entry.item_id !== item.item_id) }));
+
+        try {
+            await deletePlanItem(subjectId, item.item_id);
+        } catch (err) {
+            setError(errorMessage(err, "Could not remove that topic."));
+            getPlan(subjectId).then(setPlan).catch(() => {});
+        }
+    }
+
     async function remove() {
         try {
             setPlan(await deleteSubjectPlan(subjectId));
@@ -74,17 +86,22 @@ function CoursePlan({ subjectId }) {
             ) : (
                 <div className="plan-list">
                     {plan.items.map((item) => (
-                        <label key={item.item_id} className={`material ${item.done ? "selected done" : ""}`}>
-                            <input type="checkbox" checked={item.done} onChange={() => toggle(item)} />
-                            <span>{item.text}</span>
-                        </label>
+                        <div key={item.item_id} className="plan-row">
+                            <label className={`material ${item.done ? "selected done" : ""}`}>
+                                <input type="checkbox" checked={item.done} onChange={() => toggle(item)} />
+                                <span>{item.text}</span>
+                            </label>
+                            <button className="plan-remove" onClick={() => removeItem(item)} aria-label={`Remove ${item.text}`}>
+                                Remove
+                            </button>
+                        </div>
                     ))}
                 </div>
             )}
             {error && <p className="field-error">{error}</p>}
             <div className="toolbar">
                 <label className="btn">
-                    {busy ? "Reading PDF..." : total > 0 ? "Replace plan" : "Upload course plan"}
+                    {busy ? "Reading plan..." : total > 0 ? "Replace plan" : "Upload course plan"}
                     <input
                         ref={inputRef}
                         type="file"

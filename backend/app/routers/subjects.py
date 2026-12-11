@@ -146,6 +146,16 @@ def update_plan_item(
     db.commit()
     return {"item_id": item.id, "done": item.done}
 
+@router.delete("/{subject_id}/plan/{item_id}")
+def delete_plan_item(subject_id: str, item_id: int, db: Session = Depends(get_db), user: str = Depends(current_user)):
+    get_subject_or_404(db, subject_id, user)
+    item = db.get(PlanItem, item_id)
+    if item is None or item.subject_id != subject_id:
+        raise HTTPException(status_code=404, detail="Plan item not found.")
+    db.delete(item)
+    db.commit()
+    return plan_to_dict(db, subject_id)
+
 @router.delete("/{subject_id}/plan")
 def delete_plan(subject_id: str, db: Session = Depends(get_db), user: str = Depends(current_user)):
     get_subject_or_404(db, subject_id, user)

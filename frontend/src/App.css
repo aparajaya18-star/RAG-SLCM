@@ -129,6 +129,10 @@ a.list-item:hover { border-left-color: var(--orange); background: #fffaf0; }
 .material.selected { background: var(--mustard-wash); }
 .material input { margin-top: 4px; accent-color: var(--ink); }
 .plan-list { display: flex; flex-direction: column; gap: 6px; align-self: stretch; max-height: 320px; overflow-y: auto; }
+.plan-row { display: flex; align-items: stretch; gap: 6px; }
+.plan-row .material { flex: 1; }
+.plan-remove { flex: none; padding: 0 10px; background: transparent; border: 2px solid var(--ink); font-family: var(--mono); font-size: 12px; text-transform: uppercase; cursor: pointer; opacity: 0.55; }
+.plan-remove:hover, .plan-remove:focus-visible, .plan-row:hover .plan-remove { opacity: 1; background: var(--orange-wash); }
 .plan-list .done span { color: var(--muted); text-decoration: line-through; }
 .material-list { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
 

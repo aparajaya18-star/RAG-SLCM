@@ -179,5 +179,7 @@ export const getPlan = (subjectId) => unwrap(api.get(`/subjects/${subjectId}/pla
 export const savePlan = (subjectId, lines) => unwrap(api.put(`/subjects/${subjectId}/plan`, { lines }));
 export const togglePlanItem = (subjectId, itemId, done) =>
     unwrap(api.patch(`/subjects/${subjectId}/plan/${itemId}`, { done }));
+export const deletePlanItem = (subjectId, itemId) =>
+    unwrap(api.delete(`/subjects/${subjectId}/plan/${itemId}`));
 export const deleteSubjectPlan = (subjectId) => unwrap(api.delete(`/subjects/${subjectId}/plan`));
 export const planPdfUrl = (subjectId) => `${API_URL}/course-plans/${subjectId}${keyQuery()}`;
