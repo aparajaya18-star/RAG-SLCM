@@ -1,5 +1,8 @@
+import Rich from "./Rich";
 import SourceLinks from "./SourceLinks";
 import Sources from "./Sources";
+
+const asMath = (expression) => (expression.includes("$") ? expression : `$${expression}$`);
 
 function SheetView({ content }) {
     return (
@@ -13,7 +16,7 @@ function SheetView({ content }) {
                     <h2>At a glance</h2>
                     <ul>
                         {content.overview.map((line, i) => (
-                            <li key={i}>{line}</li>
+                            <li key={i}><Rich inline>{line}</Rich></li>
                         ))}
                     </ul>
                 </section>
@@ -23,12 +26,12 @@ function SheetView({ content }) {
                 <section className="sheet-section" key={i}>
                     <h2>
                         <span className="sheet-no">{String(i + 1).padStart(2, "0")}</span>
-                        {section.heading}
+                        <Rich inline>{section.heading}</Rich>
                     </h2>
 
                     <ul className="sheet-points">
                         {section.key_points.map((point, j) => (
-                            <li key={j}>{point}</li>
+                            <li key={j}><Rich inline>{point}</Rich></li>
                         ))}
                     </ul>
 
@@ -38,8 +41,8 @@ function SheetView({ content }) {
                             <dl>
                                 {section.terms.map((item, j) => (
                                     <div key={j}>
-                                        <dt>{item.term}</dt>
-                                        <dd>{item.meaning}</dd>
+                                        <dt><Rich inline>{item.term}</Rich></dt>
+                                        <dd><Rich inline>{item.meaning}</Rich></dd>
                                     </div>
                                 ))}
                             </dl>
@@ -52,8 +55,8 @@ function SheetView({ content }) {
                             {section.formulas.map((item, j) => (
                                 <div className="sheet-formula" key={j}>
                                     <span>{item.name}</span>
-                                    <code>{item.expression}</code>
-                                    {item.note && <small>{item.note}</small>}
+                                    <code><Rich inline>{asMath(item.expression)}</Rich></code>
+                                    {item.note && <small><Rich inline>{item.note}</Rich></small>}
                                 </div>
                             ))}
                         </div>
@@ -64,7 +67,7 @@ function SheetView({ content }) {
                             <h3>Watch out</h3>
                             <ul>
                                 {section.pitfalls.map((item, j) => (
-                                    <li key={j}>{item}</li>
+                                    <li key={j}><Rich inline>{item}</Rich></li>
                                 ))}
                             </ul>
                         </div>
@@ -79,7 +82,7 @@ function SheetView({ content }) {
                     <h2>Test yourself</h2>
                     <ol>
                         {content.self_check.map((line, i) => (
-                            <li key={i}>{line}</li>
+                            <li key={i}><Rich inline>{line}</Rich></li>
                         ))}
                     </ol>
                 </section>

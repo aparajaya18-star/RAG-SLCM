@@ -311,3 +311,10 @@ These entries cover the feature work referenced in the preceding workspace note.
 - **What Changed:** New flashcard and revision sheet generators with endpoints, a flip-card study view with progress saved as rounds, and a structured printable revision sheet. All Gemini calls now retry transient failures, fall back to a second model, and return a plain busy message instead of the raw error. Daily quota is refunded on failure.
 - **Why & Necessity:** Flashcards and revision sheets were removed from chat and needed their own home. A 503 from Gemini exposed raw API text to users.
 - **Verification:** 56 backend tests, including retry, fallback and refund cases. Frontend builds. Both viewers checked in a browser.
+### 19. Maths rendering and course plan cleanup
+- **Timestamp:** 2026-12-11
+- **Impact Classification:** Fix, Backend + Frontend
+- **Files Changed:** backend/app/ingestion/plan.py, backend/app/main.py, backend/app/generation/{core,answer_generator,practice}.py, backend/tests/test_course_plan_filter.py, frontend/package.json, package-lock.json, src/components/{Rich,QuizView,PaperView,FlashcardsView,SheetView}.jsx, src/pages/Chat.jsx, src/App.css
+- **What Changed:** Maths and scientific expressions now render with KaTeX in chat, quizzes, papers, flashcards and revision sheets, and the prompts ask for LaTeX. Course plan extraction now drops page numbers, repeated headers and footers, generic headings and course metadata, and joins wrapped lines.
+- **Why & Necessity:** Expressions showed as raw text such as $\eta$, and uploaded course plans filled the checklist with page numbers and headings.
+- **Verification:** 60 backend tests including new filter and prompt tests. Frontend builds. KaTeX output checked for inline, display and invalid LaTeX.

@@ -1,10 +1,9 @@
 import { useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 
 import { errorMessage, submitAttempt } from "../api";
 import { useAttempts } from "../useAttempts";
 import { formatDate } from "../utils";
+import Rich from "./Rich";
 import SourceLinks from "./SourceLinks";
 import Sources from "./Sources";
 
@@ -126,7 +125,7 @@ function PaperView({ assessment }) {
                         <div className="paper-question" key={q.number}>
                             <div className="paper-q-head">
                                 <strong>Q{q.number}.</strong>
-                                <span className="text">{q.question}</span>
+                                <span className="text"><Rich inline>{q.question}</Rich></span>
                                 <span className="marks">[{q.marks}]</span>
                             </div>
 
@@ -154,7 +153,7 @@ function PaperView({ assessment }) {
                             {showKey && (
                                 <div className="answer-key">
                                     <strong>Answer key</strong>
-                                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{q.answer_key}</ReactMarkdown>
+                                    <Rich>{q.answer_key}</Rich>
                                     <SourceLinks ids={q.source_ids} sources={content.sources} />
                                 </div>
                             )}

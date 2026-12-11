@@ -3,6 +3,7 @@ import { useState } from "react";
 import { errorMessage, submitAttempt } from "../api";
 import { useAttempts } from "../useAttempts";
 import { formatDate } from "../utils";
+import Rich from "./Rich";
 import SourceLinks from "./SourceLinks";
 import Sources from "./Sources";
 
@@ -56,7 +57,7 @@ function QuizView({ assessmentId, content }) {
             {questions.map((q, i) => (
                 <article className="card question" key={i}>
                     <h3>
-                        {i + 1}. {q.question}
+                        {i + 1}. <Rich inline>{q.question}</Rich>
                     </h3>
                     <div className="options">
                         {q.options.map((option, j) => {
@@ -79,14 +80,14 @@ function QuizView({ assessmentId, content }) {
                                         onChange={() => setAnswers({ ...answers, [i]: j })}
                                     />
                                     <span className="letter">{String.fromCharCode(65 + j)}</span>
-                                    <span>{option}</span>
+                                    <span><Rich inline>{option}</Rich></span>
                                 </label>
                             );
                         })}
                     </div>
                     {submitted && (
                         <div className="explanation">
-                            <p>{q.explanation}</p>
+                            <p><Rich inline>{q.explanation}</Rich></p>
                             <SourceLinks ids={q.source_ids} sources={content.sources} />
                         </div>
                     )}

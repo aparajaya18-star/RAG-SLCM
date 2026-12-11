@@ -1,8 +1,6 @@
 import { APP_NAME } from "../brand";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 
 import {
     askInSession,
@@ -13,6 +11,7 @@ import {
     moveDocument,
 } from "../api";
 import { useApp } from "../AppContext";
+import Rich from "../components/Rich";
 import Sources from "../components/Sources";
 import UploadBox from "../components/UploadBox";
 import UsageNote from "../components/UsageNote";
@@ -194,9 +193,7 @@ function Chat() {
                             ) : (
                                 <>
                                     <div className="bubble markdown">
-                                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                            {message.content}
-                                        </ReactMarkdown>
+                                        <Rich>{message.content}</Rich>
                                     </div>
                                     <Sources sources={message.sources} />
                                 </>

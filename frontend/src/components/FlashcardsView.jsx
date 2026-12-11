@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { errorMessage, submitAttempt } from "../api";
 import { useAttempts } from "../useAttempts";
 import { formatDate } from "../utils";
+import Rich from "./Rich";
 import SourceLinks from "./SourceLinks";
 
 const inOrder = (count) => Array.from({ length: count }, (_, index) => index);
@@ -99,8 +100,8 @@ function FlashcardsView({ assessmentId, content }) {
                 <ol className="deck-list">
                     {cards.map((item, i) => (
                         <li className="card" key={i}>
-                            <strong>{item.front}</strong>
-                            <p>{item.back}</p>
+                            <strong><Rich inline>{item.front}</Rich></strong>
+                            <p><Rich inline>{item.back}</Rich></p>
                             <SourceLinks ids={item.source_ids} sources={content.sources} />
                         </li>
                     ))}
@@ -173,12 +174,12 @@ function FlashcardsView({ assessmentId, content }) {
                         <div className="flip-inner">
                             <div className="face front" aria-hidden={flipped}>
                                 <span className="face-label">Question</span>
-                                <p>{card.front}</p>
+                                <p><Rich inline>{card.front}</Rich></p>
                                 <span className="face-hint">Click or press space to flip</span>
                             </div>
                             <div className="face back" aria-hidden={!flipped}>
                                 <span className="face-label">Answer</span>
-                                <p>{card.back}</p>
+                                <p><Rich inline>{card.back}</Rich></p>
                             </div>
                         </div>
                     </div>

@@ -278,7 +278,9 @@ a.list-item:hover { border-left-color: var(--orange); background: #fffaf0; }
 .sheet-block dd { margin: 0; }
 .sheet-formula { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 8px; padding: 8px 12px; background: var(--paper-deep); border-left: 4px solid var(--teal); }
 .sheet-formula span { font-weight: 700; }
-.sheet-formula code { font-family: var(--mono); font-size: 14px; }
+.sheet-formula code { font-size: 16px; }
+.katex { font-size: 1.05em; }
+.katex-display { margin: 10px 0; overflow-x: auto; overflow-y: hidden; }
 .sheet-formula small { flex-basis: 100%; color: var(--muted); font-size: 14px; }
 .sheet-warn { padding: 12px 14px; background: var(--orange-wash); border-top: 0; border-left: 4px solid var(--orange); }
 .sheet-check { padding: 18px 22px; background: var(--mustard-wash); border: 2px dashed var(--ink); break-inside: avoid; }

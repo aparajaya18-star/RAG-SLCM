@@ -19,6 +19,8 @@ PRIMARY_TRIES = 3
 FALLBACK_TRIES = 2
 SLEEP = time.sleep
 
+MATH_RULE = "Write every mathematical or scientific expression, symbol and unit in LaTeX between single dollar signs, such as $\\eta$ or $E = mc^2$. Never write a dollar sign for any other reason."
+
 def generate(contents, config):
     models = [MODEL_NAME]
     if FALLBACK_MODEL and FALLBACK_MODEL != MODEL_NAME:
