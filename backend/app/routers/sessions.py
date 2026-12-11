@@ -11,7 +11,8 @@ from app.quota import charge, refund
 from app.db import get_db
 from app.models import StudySession, ChatMessage, Document, Subject, Assessment
 from app.context import resolve_document_ids
-from app.generation.answer_generator import Level, answer_question, study, study_markdown
+from app.generation.answer_generator import Level, answer_question
+from app.generation.modes import socratic, tutor
 from app.serializers import session_to_dict, message_to_dict
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
@@ -163,17 +164,8 @@ def ask_in_session(
     charge(db, key)
     try:
         if body.mode:
-            studied = study(
-                question,
-                document_ids,
-                body.mode,
-                body.level,
-                [message["content"][:600] for message in history[-4:]]
-            )
-            result = {
-                "answer": study_markdown(studied, body.mode),
-                "sources": studied["sources"]
-            }
+            run = tutor if body.mode == "Tutor" else socratic
+            result = run(question, document_ids, body.level, history)
         else:
             result = answer_question(
                 question,

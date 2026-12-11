@@ -62,25 +62,38 @@ def test_study_markdown_formats():
 def test_session_ask_with_mode_saves_message():
     client = make_client()
     session = client.post("/sessions", json={}).json()["session_id"]
-    studied = {
-        "items": [{"front": "Q?", "back": "A", "relation": "", "cite": "S1"}],
-        "sources": [{"id": "S1", "document_id": "d", "filename": "n.pdf", "page": 1, "excerpt": "e"}],
-        "answer": "ignored"
+    turn = {
+        "answer": "**Q?**\n\n:::hint\nThink.\n:::",
+        "sources": [{"id": "S1", "document_id": "d", "filename": "n.pdf", "page": 1, "excerpt": "e"}]
     }
 
-    with patch.object(sessions, "study", return_value=studied) as study:
+    with patch.object(sessions, "socratic", return_value=turn) as socratic, patch.object(sessions, "tutor") as tutor:
         response = client.post(
             f"/sessions/{session}/ask",
-            json={"question": "Waves", "mode": "Tutor", "level": "Beginner"}
+            json={"question": "Waves", "mode": "Socratic", "level": "Beginner"}
         )
 
     assert response.status_code == 200
-    assert response.json()["answer"] == "### Q?\n\nA [S1]"
-    assert study.call_args.args[2:4] == ("Tutor", "Beginner")
+    assert response.json()["answer"] == turn["answer"]
+    assert socratic.call_args.args[2] == "Beginner"
+    tutor.assert_not_called()
 
     messages = client.get(f"/sessions/{session}").json()["messages"]
     assert [m["role"] for m in messages] == ["user", "assistant"]
     assert messages[1]["sources"][0]["id"] == "S1"
+
+
+def test_session_ask_tutor_gets_history():
+    client = make_client()
+    session = client.post("/sessions", json={}).json()["session_id"]
+    reply = {"answer": "Explained.", "sources": []}
+
+    with patch.object(sessions, "tutor", return_value=reply) as tutor:
+        client.post(f"/sessions/{session}/ask", json={"question": "first", "mode": "Tutor"})
+        client.post(f"/sessions/{session}/ask", json={"question": "second", "mode": "Tutor"})
+
+    history = tutor.call_args.args[3]
+    assert [m["content"] for m in history] == ["first", "Explained."]
 
 
 def test_session_ask_rejects_unknown_mode():

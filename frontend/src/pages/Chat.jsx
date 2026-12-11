@@ -11,6 +11,7 @@ import {
     moveDocument,
 } from "../api";
 import { useApp } from "../AppContext";
+import { splitReveal } from "../utils";
 import Rich from "../components/Rich";
 import Sources from "../components/Sources";
 import UploadBox from "../components/UploadBox";
@@ -18,10 +19,26 @@ import UsageNote from "../components/UsageNote";
 
 const MODES = [
     ["", "General"],
-    ["Tutor", "Tutor: explains step by step"],
-    ["Socratic", "Socratic: guides with questions"],
+    ["Tutor", "Tutor: simple explanations and worked examples"],
+    ["Socratic", "Socratic: one guiding question at a time"],
 ];
 const LEVELS = ["Beginner", "Intermediate", "Advanced"];
+
+function AssistantBubble({ content }) {
+    const { body, kind, reveal } = splitReveal(content);
+
+    return (
+        <div className="bubble markdown">
+            <Rich>{body}</Rich>
+            {reveal && (
+                <details className="reveal">
+                    <summary>{kind === "hint" ? "Show hint" : "Show answer"}</summary>
+                    <Rich>{reveal}</Rich>
+                </details>
+            )}
+        </div>
+    );
+}
 
 function Chat() {
     const { sessionId } = useParams();
@@ -192,9 +209,7 @@ function Chat() {
                                 <div className="bubble">{message.content}</div>
                             ) : (
                                 <>
-                                    <div className="bubble markdown">
-                                        <Rich>{message.content}</Rich>
-                                    </div>
+                                    <AssistantBubble content={message.content} />
                                     <Sources sources={message.sources} />
                                 </>
                             )}

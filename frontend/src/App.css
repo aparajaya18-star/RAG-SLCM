@@ -150,6 +150,10 @@ a.list-item:hover { border-left-color: var(--orange); background: #fffaf0; }
 
 .markdown > :first-child { margin-top: 0; }
 .markdown > :last-child { margin-bottom: 0; }
+.reveal { margin-top: 14px; background: var(--mustard-wash); border: 2px dashed var(--ink); }
+.reveal summary { padding: 6px 12px; font-family: var(--mono); font-size: 12px; text-transform: uppercase; cursor: pointer; }
+.reveal[open] summary { border-bottom: 2px dashed var(--ink); }
+.reveal p { margin: 10px 12px; }
 .markdown pre { padding: 12px; background: var(--ink); color: var(--paper); overflow-x: auto; }
 .markdown code { font-family: var(--mono); font-size: 0.88em; }
 .markdown :not(pre) > code { padding: 1px 5px; background: var(--paper-deep); }

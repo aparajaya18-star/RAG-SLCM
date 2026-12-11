@@ -325,3 +325,10 @@ These entries cover the feature work referenced in the preceding workspace note.
 - **What Changed:** Uploaded course plans are now read by the model, which returns only study topics, checked against the PDF text. The rule-based filter is the fallback and now reads only the lesson plan and self-directed learning sections. Each topic can be removed individually.
 - **Why & Necessity:** Real syllabus PDFs mix headings, assessment tables, faculty initials and book lists with the topics, so rules alone left junk in the checklist.
 - **Verification:** 64 backend tests including new extraction, fallback and delete cases. Frontend builds.
+### 21. Tutor and Socratic modes reworked
+- **Timestamp:** 2026-12-11
+- **Impact Classification:** Improvement, Backend + Frontend
+- **Files Changed:** backend/app/generation/modes.py, backend/app/routers/sessions.py, backend/tests/{test_modes,test_plan_and_modes}.py, frontend/src/{utils.js,App.css}, frontend/src/pages/Chat.jsx
+- **What Changed:** Socratic mode now asks one question per turn, reacts to whether the previous answer was correct, partial or wrong, and keeps the hint in a collapsed dropdown with a check that stops it giving the answer away. Tutor mode now explains in plain words with key terms, a worked example, common mistakes and a practice question whose answer is hidden until opened.
+- **Why & Necessity:** Socratic mode gave the answer in its hint, and Tutor produced generic sectioned output.
+- **Verification:** 76 backend tests including new mode, leak guard and history cases. Frontend builds.
