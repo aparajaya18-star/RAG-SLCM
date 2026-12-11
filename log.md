@@ -332,3 +332,10 @@ These entries cover the feature work referenced in the preceding workspace note.
 - **What Changed:** Socratic mode now asks one question per turn, reacts to whether the previous answer was correct, partial or wrong, and keeps the hint in a collapsed dropdown with a check that stops it giving the answer away. Tutor mode now explains in plain words with key terms, a worked example, common mistakes and a practice question whose answer is hidden until opened.
 - **Why & Necessity:** Socratic mode gave the answer in its hint, and Tutor produced generic sectioned output.
 - **Verification:** 76 backend tests including new mode, leak guard and history cases. Frontend builds.
+### 22. Socratic mode: grounding fix and teaching when stuck
+- **Timestamp:** 2026-12-11
+- **Impact Classification:** Fix, Backend + Frontend
+- **Files Changed:** backend/app/generation/modes.py, backend/tests/test_modes.py, frontend/src/utils.js
+- **What Changed:** Socratic turns are no longer rejected when the model's supporting quote differs slightly from the passage; quotes are compared loosely and fall back to the passage itself. The mode now explains the answer when the student says they are unsure or misses twice in a row, using a hidden counter stored with the message.
+- **Why & Necessity:** Correct answers were sometimes met with "not enough evidence", and a stuck student got more questions instead of an explanation.
+- **Verification:** 79 backend tests including miss counting, forced explanation and quote matching cases. Frontend builds.

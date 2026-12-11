@@ -10,7 +10,7 @@ CHUNK = {
 
 def turn(**overrides):
     base = dict(
-        verdict="start", feedback="", answer="rectifiers and regulators",
+        verdict="start", feedback="", explanation="", answer="rectifiers and regulators",
         question="What happens to current through a diode in reverse?",
         hint="Think about which way the junction opposes flow.",
         source=1, quote="lets current flow in one direction",
@@ -36,9 +36,11 @@ def test_socratic_start_has_question_hint_and_source():
     result, _ = run_socratic([turn()])
     assert result["answer"] == (
         "**What happens to current through a diode in reverse?**\n\n"
-        ":::hint\nThink about which way the junction opposes flow.\n:::"
+        ":::hint\nThink about which way the junction opposes flow.\n:::\n\n"
+        ":::meta\nmisses=0\n:::"
     )
     assert result["sources"][0]["page"] == 4 and result["sources"][0]["id"] == "S1"
+    assert result["sources"][0]["excerpt"] == "lets current flow in one direction"
 
 
 def test_socratic_feedback_comes_before_the_question():
@@ -58,30 +60,67 @@ def test_socratic_feedback_that_leaks_is_dropped_for_wrong_answers():
     assert "rectifiers" not in result["answer"]
 
 
-def test_socratic_revealed_keeps_its_explanation():
-    result, _ = run_socratic([turn(verdict="revealed", feedback="It blocks current in reverse.", answer="junction capacitance")])
-    assert result["answer"].startswith("It blocks current in reverse.")
+def test_socratic_revealed_teaches_with_the_explanation():
+    result, _ = run_socratic([turn(
+        verdict="revealed", feedback="Okay.", explanation="A diode blocks reverse current because of its junction.",
+        answer="junction capacitance")], question="I'm not sure")
+    assert result["answer"].startswith("A diode blocks reverse current because of its junction.\n\n**")
+    assert not result["answer"].startswith("Okay.")
 
 
-def test_socratic_retries_an_invented_quote_once():
-    result, prompts = run_socratic([turn(quote="made up"), turn()])
-    assert len(prompts) == 2 and not result.get("insufficient")
+def test_socratic_second_wrong_answer_in_a_row_is_taught():
+    history = [
+        {"role": "user", "content": "Explain diodes"},
+        {"role": "assistant", "content": "**Q?**\n\n:::hint\nh\n:::\n\n:::meta\nmisses=1\n:::"},
+    ]
+    result, prompts = run_socratic(
+        [turn(verdict="incorrect", feedback="Not quite.", explanation="It discards the datagram silently.")],
+        history, "it sends a message")
+    assert "Wrong answers in a row so far: 1" in prompts[0]
+    assert result["answer"].startswith("It discards the datagram silently.")
+    assert "misses=0" in result["answer"]
 
 
-def test_socratic_gives_up_after_two_invented_quotes():
-    result, _ = run_socratic([turn(quote="made up"), turn(quote="also made up")])
-    assert result["insufficient"] is True and result["sources"] == []
+def test_socratic_first_wrong_answer_counts_a_miss_without_revealing():
+    result, _ = run_socratic([turn(verdict="incorrect", feedback="Not quite.", explanation="Secret teaching.")], [
+        {"role": "user", "content": "Explain diodes"},
+        {"role": "assistant", "content": "**Q?**\n\n:::meta\nmisses=0\n:::"},
+    ], "no idea what")
+    assert result["answer"].startswith("Not quite.")
+    assert "Secret teaching" not in result["answer"]
+    assert "misses=1" in result["answer"]
+
+
+def test_socratic_correct_answer_resets_misses():
+    result, _ = run_socratic([turn(verdict="correct", feedback="Yes.")], [
+        {"role": "assistant", "content": "**Q?**\n\n:::meta\nmisses=1\n:::"},
+    ], "right answer")
+    assert "misses=0" in result["answer"]
+
+
+def test_socratic_loose_quote_still_matches_the_passage():
+    result, _ = run_socratic([turn(quote="A DIODE lets current flow, in one direction!")])
+    assert not result.get("insufficient")
+    assert result["sources"][0]["excerpt"] == "A DIODE lets current flow, in one direction!"
+
+
+def test_socratic_wrong_quote_never_blocks_the_turn():
+    result, _ = run_socratic([turn(quote="words that are nowhere", source=9)])
+    assert not result.get("insufficient")
+    assert result["sources"][0]["id"] == "S1"
+    assert result["sources"][0]["excerpt"].startswith("A diode lets current")
 
 
 def test_socratic_prompt_sees_previous_question_and_student_answer_without_old_hint():
     history = [
         {"role": "user", "content": "Explain diodes"},
-        {"role": "assistant", "content": "**Why do diodes block reverse current?**\n\n:::hint\nSECRET HINT TEXT\n:::"},
+        {"role": "assistant", "content": "**Why do diodes block reverse current?**\n\n:::hint\nSECRET HINT TEXT\n:::\n\n:::meta\nmisses=0\n:::"},
     ]
     _, prompts = run_socratic([turn(verdict="partial")], history, "because of the junction")
     assert "Why do diodes block reverse current?" in prompts[0]
     assert "because of the junction" in prompts[0]
     assert "SECRET HINT TEXT" not in prompts[0]
+    assert "misses=" not in prompts[0].split("Wrong answers in a row")[0]
 
 
 def test_socratic_without_passages_is_insufficient():

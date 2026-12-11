@@ -5,10 +5,13 @@ export function formatDate(value) {
 
 const REVEAL = /\n*:::(hint|answer)\n([\s\S]*?)\n:::/;
 
+const META = /\n*:::meta\n[\s\S]*?\n:::/g;
+
 export function splitReveal(content) {
-    const match = content.match(REVEAL);
-    if (!match) return { body: content, kind: null, reveal: "" };
-    return { body: content.replace(REVEAL, "").trim(), kind: match[1], reveal: match[2].trim() };
+    const text = content.replace(META, "");
+    const match = text.match(REVEAL);
+    if (!match) return { body: text.trim(), kind: null, reveal: "" };
+    return { body: text.replace(REVEAL, "").trim(), kind: match[1], reveal: match[2].trim() };
 }
 
 export const KIND_NAMES = {
