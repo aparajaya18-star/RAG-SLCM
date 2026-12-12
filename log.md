@@ -346,3 +346,10 @@ These entries cover the feature work referenced in the preceding workspace note.
 - **What Changed:** New concept map option in Practice. The model returns a validated graph of concepts and labelled links, and the browser draws it as an SVG with a layered left-to-right layout, curved links, dashed arcs for cross-links, zoom, print and a detail panel with page links. Maps are saved with other practice sets and count as one daily message.
 - **Why & Necessity:** Concept maps help revision, and drawing the graph in the browser keeps them free to run, with no image generation.
 - **Verification:** 87 backend tests including graph clean-up, quota and refund cases. Frontend builds. Layout checked in a browser with 12 and 24 concept maps and at phone width.
+### 24. Upload reliability under embedding limits
+- **Timestamp:** 2026-12-12
+- **Impact Classification:** Fix, Reliability, Backend
+- **Files Changed:** backend/app/embeddings/{embedder,limits}.py, backend/app/ingestion/chunker.py, backend/app/generation/errors.py, backend/app/main.py, backend/tests/{test_embedding_limits,test_upload_endpoint,conftest}.py, backend/.env.example, .gitignore
+- **What Changed:** Embedding requests are now paced under the free-tier per-minute limits and wait out rate limits instead of failing after a few seconds. Short slides are packed into shared passages, repeated footers and duplicates are dropped, and uploads are refused before any spending when they are too big or the daily allowance is short. Progress shows passage counts and error messages are clearer.
+- **Why & Necessity:** Even moderate PDFs failed with a busy error because uploads hit the per-minute and daily embedding limits, which are shared by all users of the key.
+- **Verification:** 110 backend tests including pacing, budget, chunk packing and upload failure cases.

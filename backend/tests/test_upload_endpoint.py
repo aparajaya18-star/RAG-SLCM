@@ -181,7 +181,7 @@ class UploadEndpointTests(unittest.TestCase):
 
         self.assertEqual(vectors, [[0.5, 0.6]])
         self.assertEqual(mock_call.call_count, 2)
-        mock_sleep.assert_called_once_with(1)
+        mock_sleep.assert_called_once_with(embedder.RETRY_DELAYS[0])
 
         bad_req_err = genai_errors.APIError(400, {"error": {"message": "bad request"}})
         with (

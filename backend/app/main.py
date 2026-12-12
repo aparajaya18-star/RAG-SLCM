@@ -32,6 +32,7 @@ from app.ingestion.chunker import split_pages
 from app.ingestion.plan import plan_lines
 from app.generation.plan_topics import extract_topics
 from app.embeddings.embedder import embed_texts
+from app.embeddings.limits import budget, estimate_seconds, MAX_INDEX_SECONDS
 from app.generation.answer_generator import answer_question, study, Mode, Level
 
 def purge_expired():
@@ -208,9 +209,32 @@ def upload_document(
             )
 
         texts = [chunk["text"] for chunk in chunks]
+        seconds = estimate_seconds(texts)
+        if seconds > MAX_INDEX_SECONDS:
+            raise HTTPException(
+                status_code=413,
+                detail=(
+                    f"This PDF has about {len(texts)} passages, which would take around "
+                    f"{round(seconds / 60)} minutes to index at the current free limits. "
+                    "Split it into smaller PDFs, or upload only the chapters you need."
+                )
+            )
+
+        budget.reserve(len(texts))
+        embedded = [0]
+
+        def report(done, total):
+            embedded[0] = done
+            if job:
+                stages[job] = f"Indexing passages {done}/{total}"
+
         if job:
-            stages[job] = "Indexing passages"
-        embeddings = embed_texts(texts)
+            stages[job] = f"Indexing passages 0/{len(texts)}"
+        try:
+            embeddings = embed_texts(texts, progress=report)
+        except BaseException:
+            budget.release(len(texts) - embedded[0])
+            raise
 
         stored = store_chunks(
             chunks=chunks,

@@ -4,6 +4,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app import config, main
+from app.embeddings.limits import DailyBudget
 from app.db import Base, get_db
 from app.security import limiter
 
@@ -34,3 +35,8 @@ def isolated_db():
 def open_mode(monkeypatch):
     monkeypatch.setattr(config, "AUTH_DISABLED", True)
     limiter.reset()
+
+
+@pytest.fixture(autouse=True)
+def isolated_budget(monkeypatch, tmp_path):
+    monkeypatch.setattr(main, "budget", DailyBudget(tmp_path / "embed_budget.json"))
